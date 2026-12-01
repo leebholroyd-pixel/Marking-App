@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<title>Marking Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lecturer's marking tool, calm and exact
+   IDEA a marking desk: the brief on the left, the script coming in, the feedback sheet on the right in red pen
+   PICTURE the feedback sheet itself, laid out exactly as it will be pasted into SpeedGrader
+   COLOUR white paper, near black ink, marking red #b8261b, rule grey, pale red for comment margins
+   TYPE Libre Caslon Text for headings, Inter for everything else
+   LAYOUT laptop: 400px setup column left, feedback sheet right; phone: setup, then sheet */
+:root{color-scheme:light;--bg:light-dark(#f4f3f0,#121315);--paper:light-dark(#ffffff,#1b1d20);--ink:light-dark(#17181b,#ecebe7);--muted:light-dark(#5d6168,#a3a7ad);--rule:light-dark(#dedcd6,#33363b);--red:light-dark(#b8261b,#f0705f);--redbg:light-dark(#fbeeec,#2c1c1a);--field:light-dark(#fbfaf8,#16181a);--ok:light-dark(#1d6b3a,#6fd096)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-block:24px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:20px}
+h1{font:700 clamp(30px,4vw,42px)/1.05 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:0}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.grid{grid-template-columns:400px minmax(0,1fr)}.side{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.side{display:grid;gap:16px;align-content:start}
+h2{font:700 20px/1.2 "Libre Caslon Text",Georgia,serif;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+h2 .n{color:var(--red);font-size:18px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input[type=text],select,textarea{width:100%;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;padding:8px 10px}
+textarea{resize:vertical;min-height:44px;overflow:hidden}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);outline-offset:-1px}
+button{font:600 14px Inter,system-ui,sans-serif;border-radius:6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:9px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.small{min-height:30px;padding:4px 10px;font-size:13px}
+button.link{border:0;background:none;color:var(--red);padding:4px 6px;min-height:0}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.drop{border:1.5px dashed var(--rule);border-radius:8px;padding:14px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;background:var(--field)}
+.drop.over{border-color:var(--red);color:var(--red)}
+.drop input{display:none}
+.files{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.files li{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 8px;border-radius:4px;background:var(--field)}
+.files li span:first-child{flex:1;overflow-wrap:anywhere}
+.files .k{color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.lo{border-top:1px solid var(--rule);padding-top:10px;margin-top:10px}
+.lo summary{cursor:pointer;font-weight:600}
+.band{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px;margin-top:6px}
+.band input{font-size:14px;padding:6px 8px}
+.band textarea{font-size:14px;padding:6px 8px}
+.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.2em}
+.status.err{color:var(--red)}
+.status.good{color:var(--ok)}
+.sheet{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:clamp(18px,3vw,36px);min-height:600px}
+.sheethead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:8px}
+.draft{font-size:12px;font-weight:600;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:2px 8px}
+.sheethead .sname{font:700 clamp(24px,3vw,32px)/1.1 "Libre Caslon Text",Georgia,serif;border:1px solid transparent;background:none;padding:2px 4px;width:auto;flex:1 1 220px}
+.sheethead .sname:hover{border-color:var(--rule)}
+.sec{border-top:1px solid var(--rule);padding-top:14px;margin-top:18px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.sechead h3{font:700 18px/1.2 "Libre Caslon Text",Georgia,serif;margin:0}
+.sheet textarea{background:transparent;border-color:transparent;padding:6px 8px;margin:0 0 6px}
+.sheet textarea:hover{border-color:var(--rule)}
+.dsc{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:10px}
+.dsc .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.dsc select{width:auto;font-size:13px;padding:3px 6px}
+.lc{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:6px;align-items:start;border-left:3px solid var(--red);background:var(--redbg);border-radius:0 6px 6px 0;padding:8px;margin-bottom:8px}
+.lc textarea{grid-column:1/-1;background:var(--paper)}
+.lc input{font-size:14px;padding:5px 8px}
+.gradeline{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gradeline select{width:auto;font-weight:600}
+.why{font-size:13px;color:var(--muted);flex-basis:100%}
+.empty{color:var(--muted);text-align:center;padding:80px 20px}
+.empty b{display:block;font:700 22px "Libre Caslon Text",Georgia,serif;color:var(--ink);margin-bottom:6px}
+.progress{display:flex;gap:12px;align-items:center;background:var(--redbg);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.pen{width:14px;height:14px;border-radius:50%;background:var(--red);animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pen{animation:none}}
+.saved{display:flex;flex-wrap:wrap;gap:6px}
+.saved button{font-weight:500}
+.copybar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:var(--paper);border-top:1px solid var(--rule);padding:12px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-top:28px}
+.flag{font-size:13px;background:var(--redbg);border-radius:6px;padding:8px 10px;margin:8px 0}
+@media(max-width:600px){.lc{grid-template-columns:minmax(0,1fr) 70px auto}.band{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Marking Desk</h1>
+  <p>Load the brief once, drop in a student's files, and get a draft in your own format. You set the grade and edit every word before it goes into SpeedGrader.</p>
+  <button class="small" id="setBtn" aria-expanded="false">Settings</button>
+</header>
+<section class="panel" id="setPanel" hidden style="margin-bottom:20px">
+  <h2>Settings</h2>
+  <p class="hint">Inside Claude the app uses your Claude account and needs nothing here. On the web version, paste an Anthropic API key from console.anthropic.com. It is saved only in this browser and sent only to Anthropic. API use is billed to that key.</p>
+  <label for="apikey">Anthropic API key</label>
+  <div class="row"><input type="password" id="apikey" placeholder="sk-ant-..." style="flex:1" autocomplete="off"><button class="small" id="keySave">Save</button><button class="small" id="keyClear">Clear</button></div>
+  <div class="status" id="keyStatus"></div>
+</section>
+
+<div class="grid">
+<aside class="side">
+
+  <section class="panel" id="p1">
+    <h2><span class="n">1</span> Assessment</h2>
+    <p class="hint">Upload the brief and rubric. Learning outcomes, band descriptors and context are read from them, and you can change any of it. Saved in this browser.</p>
+    <div class="row">
+      <select id="asel" aria-label="Saved assessments" style="flex:1"></select>
+      <button class="small" id="anew">New</button>
+      <button class="small" id="adel">Delete</button>
+    </div>
+    <label for="atitle">Assessment name</label>
+    <input type="text" id="atitle" placeholder="e.g. Data Analytics, Assessment 1">
+    <label>Brief and rubric files</label>
+    <div class="drop" id="bdrop" tabindex="0">Drop PDF, Word, PowerPoint or text files, or click to choose<input type="file" id="bfile" multiple></div>
+    <ul class="files" id="bfiles"></ul>
+    <div class="row" style="margin-top:10px"><button class="primary" id="extract">Read the brief</button></div>
+    <div class="status" id="bstatus"></div>
+    <label for="actx">Context and requirements</label>
+    <textarea id="actx" rows="4" placeholder="Client scenario, what the brief asks for, deliverables"></textarea>
+    <label>Learning outcomes and descriptors</label>
+    <div id="los"></div>
+    <div class="row" style="margin-top:8px"><button class="small" id="addlo">Add outcome</button></div>
+    <label for="ascale">Grade scale, highest first (one per line, "letter, points")</label>
+    <textarea id="ascale" rows="4"></textarea>
+  </section>
+
+  <section class="panel" id="p2">
+    <h2><span class="n">2</span> Student work</h2>
+    <label for="sname">Student name</label>
+    <input type="text" id="sname" placeholder="First and last name">
+    <label>Feedback type</label>
+    <div class="seg" role="group" aria-label="Feedback type">
+      <button id="mSum" aria-pressed="true">Summative</button>
+      <button id="mFor" aria-pressed="false">Formative</button>
+    </div>
+    <p class="hint" id="mhint" style="margin-top:6px"></p>
+    <label>Submission files</label>
+    <div class="drop" id="sdrop" tabindex="0">Drop reports, slides, spreadsheets, code, zips or images<input type="file" id="sfile" multiple></div>
+    <ul class="files" id="sfiles"></ul>
+    <label for="notes">Your notes for this script (optional)</label>
+    <textarea id="notes" rows="3" placeholder="e.g. No recording submitted. I think this sits around B plus. Check the lifecycle section."></textarea>
+    <label for="depth">Depth</label>
+    <select id="depth"><option value="complex">Thorough (slower, best for summative)</option><option value="default">Standard</option></select>
+    <div class="row" style="margin-top:14px"><button class="primary" id="gen">Generate draft</button><button id="stop" hidden>Stop</button></div>
+    <div class="status" id="sstatus"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">3</span> Marked so far</h2>
+    <p class="hint">Drafts for this assessment, kept in this browser. Click to reopen.</p>
+    <div class="saved" id="saved"></div>
+  </section>
+</aside>
+
+<main class="sheet" id="sheet"></main>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// Lee's house style: no dashes or hyphens in prose
+const nodash=s=>String(s??'').replace(/\s*[—–]\s*/g,', ').replace(/([A-Za-z])-(?=[A-Za-z])/g,'$1 ').replace(/ ,/g,',');
+const grow=t=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)});
+const growAll=()=>document.querySelectorAll('textarea').forEach(grow);
+window.addEventListener('resize',()=>requestAnimationFrame(growAll));
+
+const OLD_SCALE=['A plus, 22','A, 21','A minus, 20','B plus, 19','B, 18','B minus, 17','C plus, 16','C, 15','C minus, 14','D plus, 13','D, 12','D minus, 11','E plus, 10','E, 9','E minus, 8','F plus, 7','F, 6','F minus, 5','G plus, 4','G, 3','G minus, 2','H, 0'].join('\n');
+const DEFAULT_SCALE=['A plus, 24','A, 21','A minus, 18','B plus, 17','B, 16','B minus, 15','C plus, 14','C, 13','C minus, 12','D plus, 11','D, 10','D minus, 9','F1, 7','F2, 4','F3, 2','F4, 0'].join('\n');
+const PRIMARY=`Pass, Excellent (A plus 24, A 21, A minus 18): Exemplary range and depth of attainment of intended learning outcomes, secured by discriminating command of a comprehensive range of relevant materials and analyses, and by deployment of considered judgement relating to key issues, concepts and procedures.
+Pass, Good (B plus 17, B 16, B minus 15): Conclusive attainment of virtually all intended learning outcomes, clearly grounded on a close familiarity with a wide range of supporting evidence, constructively utilised to reveal appreciable depth of understanding.
+Pass, Satisfactory (C plus 14, C 13, C minus 12): Clear attainment of most of the intended learning outcomes, some more securely grasped than others, resting on a circumscribed range of evidence and displaying a variable depth of understanding.
+Pass, Weak (D plus 11, D 10, D minus 9): Acceptable attainment of intended learning outcomes, displaying a qualified familiarity with a minimally sufficient range of relevant materials, and a grasp of the analytical issues and concepts which is generally reasonable, albeit insecure.
+Fail, Marginal fail (F1, 7): Attainment deficient in respect of specific intended learning outcomes, with mixed evidence as to the depth of knowledge and weak deployment of arguments or deficient manipulations.
+Fail, Fail (F2, 4): Attainment of intended learning outcomes appreciably deficient in critical respects, lacking secure basis in relevant factual and analytical dimensions.
+Fail, Poor fail (F3, 2): Attainment of intended learning outcomes appreciably deficient in respect of nearly all intended learning outcomes, with irrelevant use of materials and incomplete and flawed explanation.
+Fail, Very poor fail (F4, 0): No convincing evidence of attainment of any intended learning outcomes, such treatment of the subject as is in evidence being directionless and fragmentary.`;
+const SAMPLE_ASSESS={id:'sample',title:'Example: Data Analytics report and presentation',context:'Report and recorded presentation for a small independent cafe owner. Classify and evaluate the client data pack (till, loyalty, reviews, reference and open data) as open, public or proprietary; apply the data analytics lifecycle to the client; judge big data characteristics; compare data integration and communication methods and recommend one in a recorded presentation for a non technical client.',
+ outcomes:[
+ {title:'Data types and structures',bands:[{label:'A',descriptor:'Critically evaluates a wide range of data types and structures to an excellent standard, classifying every source correctly with insightful judgement.'},{label:'B',descriptor:'Critically evaluates a good range of data types and structures, classifying sources correctly and judging most of them well, with only minor gaps in depth.'},{label:'C',descriptor:'Evaluates a range of data types and structures with mostly correct classification, though judgement is descriptive in places.'}]},
+ {title:'Analytics lifecycle and big data',bands:[{label:'A',descriptor:'Provides an excellent discussion of the data analytics lifecycle applied directly to the client, with a strong account of how big data is incorporated into current industry practice.'},{label:'B',descriptor:'Provides a good discussion of the data analytics lifecycle applied to the client, with a clear account of big data in current industry practice, though some phases or characteristics are covered more thinly than others.'},{label:'C',descriptor:'Describes the lifecycle and big data with some application to the client, mostly in general terms.'}]},
+ {title:'Integration and communication',bands:[{label:'A',descriptor:'Critically evaluates data integration and communication methods to an excellent standard in the recorded presentation, comparing approaches and recommending one with clear justification.'},{label:'B',descriptor:'Covers data integration and communication methods in the recorded presentation and reaches a recommendation, though alternatives are not seriously compared and the presentation is pitched unevenly for the audience.'},{label:'C',descriptor:'Identifies integration and communication methods with a limited comparison and a weakly justified recommendation.'}]}],
+ scale:DEFAULT_SCALE};
+const SAMPLE_DRAFT={mode:'summative',name:'Alex Example (sample)',sample:true,
+ descriptors:[{outcome:'Data types and structures',band:'B',text:SAMPLE_ASSESS.outcomes[0].bands[1].descriptor},{outcome:'Analytics lifecycle and big data',band:'A',text:'Provides an excellent discussion of the data analytics lifecycle applied directly to the client, with a strong account of how big data is incorporated into current industry practice and where this client does and does not meet those characteristics.'},{outcome:'Integration and communication',band:'A',text:'Critically evaluates data integration and communication methods to an excellent standard in the recorded presentation, comparing approaches, recommending one with clear justification, and communicating the whole of it in a way a non technical client could act on.'}],
+ overall:['Alex, a strong submission, and the big data section is its clearest strength. You take each of the five characteristics in turn, define it against a source, and give this client a verdict on every one. Committing to a verdict is the harder half of that section and yours are reasoned from the data rather than guessed.','Your reading is wide and well chosen. Most of your sources are peer reviewed and taken from the library databases, and they support the points you make rather than sitting in a list at the end.','The presentation covers every element the brief lists. The two approaches are compared on cost, on the skills needed and on what happens as the business grows, and you explain why the database was rejected rather than naming it and moving on.','What holds this back is the classification table, where a second framework has crept in, and the lifecycle section, which is recorded rather than applied. Both are short fixes rather than rewrites.'],
+ closing:'Overall a very good assessment, well done.',
+ enhancements:['Use the brief\'s three categories throughout, open, public and proprietary. Till and loyalty are currently labelled private, which has come across from another source.','Open the lifecycle table out into short paragraphs and complete the operationalise row rather than writing N A.','Cut the slides back to headlines and say the detail out loud.'],
+ grade:'A minus, 18',why:'Two outcomes at A, one at B with minor gaps.',
+ comments:[{location:'Classification table, Analysis of the data pack',page:'4',comment:'Till and loyalty are both proprietary rather than private. Keep the reading, but classify against open, public and proprietary throughout.'},{location:'Lifecycle table, Operationalise row',page:'5',comment:'This is the one phase left as N A, and it is the one the owner cares most about. Say who maintains it and what has to be true for it to keep running.'}],
+ flags:[]};
+
+let assessments=store.get('md.assess',null);
+if(!assessments||!assessments.length)assessments=[SAMPLE_ASSESS];
+assessments.forEach(a=>{if(!a.scale||a.scale===OLD_SCALE)a.scale=DEFAULT_SCALE});
+let curId=store.get('md.cur',assessments[0].id);
+if(!assessments.find(a=>a.id===curId))curId=assessments[0].id;
+const cur=()=>assessments.find(a=>a.id===curId);
+const saveA=()=>{store.set('md.assess',assessments);store.set('md.cur',curId)};
+let briefFiles=[],subFiles=[],mode='summative',draft=null,ctl=null;
+
+/* ---------- assessment panel ---------- */
+function renderAssess(){
+  const a=cur();
+  $('#asel').innerHTML=assessments.map(x=>`<option value="${esc(x.id)}"${x.id===curId?' selected':''}>${esc(x.title||'Untitled assessment')}</option>`).join('');
+  $('#atitle').value=a.title||'';$('#actx').value=a.context||'';$('#ascale').value=a.scale||DEFAULT_SCALE;
+  $('#los').innerHTML=a.outcomes.map((o,i)=>`<details class="lo"${a.outcomes.length<4?' open':''}><summary>${esc(o.title||'Outcome '+(i+1))}</summary>
+    <input type="text" data-lo="${i}" data-f="title" value="${esc(o.title)}" aria-label="Outcome name" style="margin-top:6px">
+    ${o.bands.map((b,j)=>`<div class="band"><input type="text" data-lo="${i}" data-b="${j}" data-f="label" value="${esc(b.label)}" aria-label="Band"><textarea data-lo="${i}" data-b="${j}" data-f="descriptor" rows="2" aria-label="Descriptor">${esc(b.descriptor)}</textarea></div>`).join('')}
+    <div class="row" style="margin-top:6px"><button class="link" data-addband="${i}">Add band</button><button class="link" data-dello="${i}">Remove outcome</button></div></details>`).join('');
+  requestAnimationFrame(growAll);renderSaved();
+}
+$('#los').addEventListener('input',e=>{const t=e.target,a=cur(),o=a.outcomes[+t.dataset.lo];if(!o)return;
+  if(t.dataset.b!==undefined)o.bands[+t.dataset.b][t.dataset.f]=t.value;else{o[t.dataset.f]=t.value;t.closest('details').querySelector('summary').textContent=t.value||'Outcome'}
+  saveA()});
+$('#los').addEventListener('click',e=>{const a=cur();
+  if(e.target.dataset.addband){a.outcomes[+e.target.dataset.addband].bands.push({label:'',descriptor:''});saveA();renderAssess()}
+  if(e.target.dataset.dello){a.outcomes.splice(+e.target.dataset.dello,1);saveA();renderAssess()}});
+$('#addlo').onclick=()=>{cur().outcomes.push({title:'New outcome',bands:[{label:'A',descriptor:''},{label:'B',descriptor:''},{label:'C',descriptor:''}]});saveA();renderAssess()};
+$('#atitle').oninput=e=>{cur().title=e.target.value;saveA();$('#asel').selectedOptions[0].textContent=e.target.value||'Untitled assessment'};
+$('#actx').oninput=e=>{cur().context=e.target.value;saveA()};
+$('#ascale').oninput=e=>{cur().scale=e.target.value;saveA()};
+$('#asel').onchange=e=>{curId=e.target.value;saveA();renderAssess();showEmpty()};
+$('#anew').onclick=()=>{const a={id:'a'+Date.now(),title:'',context:'',outcomes:[],scale:DEFAULT_SCALE};assessments.push(a);curId=a.id;saveA();briefFiles.length=0;listFiles();renderAssess();showEmpty();$('#atitle').focus()};
+$('#adel').onclick=()=>{const b=$('#adel');if(b.dataset.armed){assessments=assessments.filter(a=>a.id!==curId);if(!assessments.length)assessments=[SAMPLE_ASSESS];curId=assessments[0].id;saveA();renderAssess();showEmpty();b.textContent='Delete';delete b.dataset.armed}else{b.textContent='Confirm delete';b.dataset.armed=1;setTimeout(()=>{b.textContent='Delete';delete b.dataset.armed},4000)}};
+const scaleList=()=>(cur().scale||DEFAULT_SCALE).split('\n').map(s=>s.trim()).filter(Boolean);
+
+/* ---------- file reading ---------- */
+const IMG=/\.(png|jpe?g|webp|gif)$/i, CODE=/\.(txt|md|csv|tsv|json|py|js|ts|jsx|tsx|html?|css|java|c|cpp|h|cs|php|rb|go|rs|sql|r|swift|kt|m|sh|xml|yml|yaml|ipynb)$/i;
+async function pdfText(buf,name,imgs){
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out='',rendered=0;
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+    const t=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/[ \t]+/g,' ').trim();
+    out+=`\n[${name}, page ${i}]\n${t}\n`;
+    if(t.length<60&&rendered<8){const vp=pg.getViewport({scale:1.4});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(b){b.label=`${name}, page ${i} (scanned or image page)`;imgs.push(b);rendered++}}}
+  return out;
+}
+function paged(text,name){const w=text.split(/\s+/);let out='';for(let i=0;i<w.length;i+=450)out+=`\n[${name}, approx. page ${Math.floor(i/450)+1}]\n`+w.slice(i,i+450).join(' ');return out}
+async function pptxText(zip,name){
+  const slides=Object.keys(zip.files).filter(f=>/^ppt\/slides\/slide\d+\.xml$/.test(f)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);let out='';
+  for(const f of slides){const n=f.match(/\d+/)[0];const x=await zip.file(f).async('string');
+    const t=[...x.matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)].map(p=>[...p[1].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join('')).filter(Boolean).join('\n');
+    const nf=zip.file(`ppt/notesSlides/notesSlide${n}.xml`);let notes='';if(nf){notes=[...(await nf.async('string')).matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(' ').replace(/^\s*\d+\s*$/,'')}
+    out+=`\n[${name}, slide ${n}]\n${t}${notes.trim()?'\nSpeaker notes: '+notes.trim():''}\n`}
+  return out.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+}
+function numbered(text,name){return `\n[${name}]\n`+text.split('\n').map((l,i)=>`${String(i+1).padStart(4)}| ${l}`).join('\n')+'\n'}
+function nbText(json,name){try{const nb=JSON.parse(json);return `\n[${name}, Jupyter notebook]\n`+nb.cells.map((c,i)=>`--- cell ${i+1} (${c.cell_type}) ---\n${[].concat(c.source).join('')}`).join('\n')+'\n'}catch(e){return numbered(json,name)}}
+async function readFile(name,getBuf,imgs,depth=0){
+  const low=name.toLowerCase();
+  if(IMG.test(low)){const buf=await getBuf();const b=new Blob([buf],{type:'image/'+(low.endsWith('png')?'png':low.endsWith('webp')?'webp':low.endsWith('gif')?'gif':'jpeg')});b.label=name;imgs.push(b);return `\n[${name}: image attached, see images]\n`}
+  if(low.endsWith('.pdf'))return pdfText(await getBuf(),name,imgs);
+  if(low.endsWith('.docx')){const r=await mammoth.extractRawText({arrayBuffer:await getBuf()});return paged(r.value,name)}
+  if(low.endsWith('.pptx'))return pptxText(await JSZip.loadAsync(await getBuf()),name);
+  if(/\.(xlsx|xls|xlsm)$/.test(low)){const wb=XLSX.read(await getBuf(),{type:'array'});return wb.SheetNames.map(s=>{const csv=XLSX.utils.sheet_to_csv(wb.Sheets[s]);return `\n[${name}, sheet "${s}"]\n`+(csv.length>15000?csv.slice(0,15000)+'\n(sheet truncated)':csv)}).join('')}
+  if(low.endsWith('.zip')&&depth<1){const z=await JSZip.loadAsync(await getBuf());let out='';
+    for(const f of Object.values(z.files)){if(f.dir||/(^|\/)(__MACOSX|\.git|node_modules)\//.test(f.name)||/\/\./.test('/'+f.name))continue;
+      out+=await readFile(name+'/'+f.name,()=>f.async('arraybuffer'),imgs,1).catch(()=>`\n[${f.name}: could not be read]\n`)}return out}
+  if(low.endsWith('.ipynb'))return nbText(new TextDecoder().decode(await getBuf()),name);
+  if(CODE.test(low)||depth===0){const t=new TextDecoder().decode(await getBuf());if(/\u0000/.test(t.slice(0,2000)))return `\n[${name}: binary file, not readable]\n`;return CODE.test(low)&&!/\.(txt|md)$/.test(low)?numbered(t,name):paged(t,name)}
+  return '';
+}
+async function readAll(list,statusEl){
+  const imgs=[];let text='';
+  for(const f of list){statusEl.textContent='Reading '+f.name+'...';statusEl.className='status';
+    try{const t=await readFile(f.name,()=>f.arrayBuffer(),imgs);f.chars=t.length;text+=t}catch(e){f.err=true;text+=`\n[${f.name}: could not be read]\n`}}
+  return {text,imgs};
+}
+function bindDrop(drop,input,arr,listEl){
+  drop.onclick=()=>input.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click()}};
+  input.onchange=()=>{arr.push(...input.files);input.value='';listFiles()};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');arr.push(...e.dataTransfer.files);listFiles()};
+  listEl.onclick=e=>{if(e.target.dataset.rm!==undefined){arr.splice(+e.target.dataset.rm,1);listFiles()}};
+}
+const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+function listFiles(){
+  $('#bfiles').innerHTML=briefFiles.map((f,i)=>`<li><span>${esc(f.name)}</span><span class="k">${kb(f.size)}</span><button class="link" data-rm="${i}" aria-label="Remove">Remove</button></li>`).join('');
+  $('#sfiles').innerHTML=subFiles.map((f,i)=>`<li><span>${esc(f.name)}</span><span class="k">${kb(f.size)}</span><button class="link" data-rm="${i}" aria-label="Remove">Remove</button></li>`).join('');
+}
+bindDrop($('#bdrop'),$('#bfile'),briefFiles,$('#bfiles'));
+bindDrop($('#sdrop'),$('#sfile'),subFiles,$('#sfiles'));
+
+/* ---------- Claude ---------- */
+let platformPromise=null;
+const getKey=()=>{try{return localStorage.getItem('md.apikey')||''}catch(e){return ''}};
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+function parseJSON(t){try{return JSON.parse(t)}catch(e){}const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f){try{return JSON.parse(f[1])}catch(e){}}const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1))}catch(e){}}throw {code:'invalid_json',text:t}}
+// Web version: call the Claude API directly with the user's own key
+const apiSample={limits:async()=>({maxPromptBytes:600000,images:{maxCount:20,mediaTypes:['image/jpeg','image/png','image/webp','image/gif']}}),
+  json:async(prompt,o={})=>{const key=getKey();if(!key)throw {code:'no_key'};
+    const content=[];for(const im of [].concat(o.images||[])){content.push({type:'image',source:{type:'base64',media_type:im.type||'image/jpeg',data:await b64(im)}})}
+    content.push({type:'text',text:prompt+'\n\nReply with only the JSON value, no other text.'});
+    let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,thinking:{type:'adaptive'},output_config:{effort:o.modelTier==='complex'?'high':'medium'},messages:[{role:'user',content}]})})}
+    catch(e){throw {code:e?.name==='AbortError'?'cancelled':'upstream_error'}}
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw {code:r.status===401?'bad_key':r.status===429?'rate_limited':r.status===413?'prompt_too_large':'upstream_error',message:d?.error?.message};
+    if(d.stop_reason==='refusal')throw {code:'refused'};
+    const text=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    if(o.onText)o.onText({text,delta:text});return parseJSON(text)}};
+async function getSample(){
+  if(!platformPromise)platformPromise=window.claude?.use?window.claude.use('sample').catch(()=>null):Promise.resolve(null);
+  const s=await platformPromise;if(s)return s;return getKey()?apiSample:null}
+const errCopy=e=>({no_key:'Add your Anthropic API key in Settings to use the web version.',bad_key:'The API key was rejected. Check it in Settings.',not_granted:'Claude was not allowed for this page. Allow it from the page permissions to generate drafts.',sampling_disabled:'Claude is not available on this account.',rate_limited:'Usage limit reached for now. Try again in a little while.',prompt_too_large:'The files are too long to send in one go. Remove an appendix or a large spreadsheet and try again.',invalid_json:'The draft came back in the wrong shape. Press Generate again.',refused:'Claude declined this request. Try removing unusual content.',session_expired:'Please sign in to Claude again.',image_rejected:'One of the images could not be used. Try a smaller JPEG or PNG.',cancelled:'Stopped.'}[e?.code]||'Something went wrong ('+(e?.code||'error')+'). Try again.');
+const cap=(s,n)=>s.length>n?s.slice(0,n)+'\n\n[Truncated here: the remaining text was too long to include.]':s;
+
+$('#extract').onclick=async()=>{
+  const st=$('#bstatus');if(!briefFiles.length){st.textContent='Add the brief and rubric files first.';st.className='status err';return}
+  const sample=await getSample();if(!sample){st.textContent='Claude is not connected. Open Settings and add your Anthropic API key, or open the app inside Claude.';st.className='status err';return}
+  const btn=$('#extract');btn.disabled=true;
+  try{
+    const {text}=await readAll(briefFiles,st);
+    st.textContent='Reading the brief with Claude. This can take a minute...';
+    const prompt=`You are helping a UK higher education lecturer set up marking for an assessment. Read the assessment brief and rubric below and reply with only JSON in this shape:
+{"title":"module and assessment name","context":"4 to 8 sentences: the scenario or client, exactly what students must produce, the deliverables and any categories or frameworks the brief names that students must use","outcomes":[{"title":"short name of the learning outcome","bands":[{"label":"band label exactly as the rubric names it, e.g. A, 70+, Excellent, Distinction","descriptor":"the band descriptor for this outcome, verbatim from the rubric where possible"}]}],"scale":["letter, points"]}
+Order bands from highest to lowest. Include every learning outcome assessed and every band the rubric gives. If the rubric gives a grade scale with letter grades and points, list it highest first in "scale", else give []. British English.
+
+BRIEF AND RUBRIC:
+${cap(text,150000)}`;
+    const r=await sample.json(prompt,{modelTier:'default'});
+    const a=cur();
+    if(r.title&&!a.title)a.title=r.title;
+    a.context=r.context||a.context;
+    a.outcomes=(r.outcomes||[]).map(o=>({title:String(o.title||''),bands:(o.bands||[]).map(b=>({label:String(b.label||''),descriptor:String(b.descriptor||'')}))}));
+    if(Array.isArray(r.scale)&&r.scale.length)a.scale=r.scale.map(String).join('\n');
+    if(a.id==='sample'){a.id='a'+Date.now();curId=a.id}
+    saveA();renderAssess();st.textContent=`Found ${a.outcomes.length} learning outcomes. Check and edit them below.`;st.className='status good';
+  }catch(e){st.textContent=errCopy(e);st.className='status err'}
+  btn.disabled=false;
+};
+
+const STYLE=`HOUSE STYLE (follow exactly):
+British English. Plain prose, no bullet points, no markdown, no bold. Never use em dashes, en dashes or hyphens in prose: write "non technical", "trade offs", "N A", "well chosen". Direct, specific, warm but candid. Every claim must point at something actually in the student's files: name the section, the source, the figure, the slide. Judge against the brief's own requirements and categories. Credit judgement and committing to a verdict; flag generic theory that is not applied to the client or task. Do not invent content that is not in the files; if something the brief requires is missing, say so plainly.`;
+function assessBlock(){const a=cur();return `ASSESSMENT: ${a.title}
+CONTEXT AND REQUIREMENTS:
+${a.context}
+
+LEARNING OUTCOMES AND BAND DESCRIPTORS (highest band first):
+${a.outcomes.map((o,i)=>`${i+1}. ${o.title}\n${o.bands.map(b=>`   [${b.label}] ${b.descriptor}`).join('\n')}`).join('\n')}
+
+GRADE SCALE (highest first): ${scaleList().join('; ')}
+
+PRIMARY LEVEL DESCRIPTORS (institutional, use these to decide the overall grade band, then place the script within the band as plus, middle or minus):
+${PRIMARY}`}
+
+function promptFor(name,student,notes,nImgs,imgLabels){
+  const first=(name.trim().split(/\s+/)[0])||'the student';
+  const files=`STUDENT: ${name}
+${notes?`LECTURER'S NOTES (take these into account, they override your own reading where they conflict):\n${notes}\n`:''}
+${nImgs?`IMAGES ATTACHED, in this order: ${imgLabels.join('; ')}\n`:''}
+STUDENT FILES (markers like [file, page N], [file, slide N] or line numbers show location; Word page numbers are approximate):
+${student}`;
+  if(mode==='summative')return `You are drafting summative marking feedback for a UK higher education lecturer, who will review and edit it before release. ${STYLE}
+
+${assessBlock()}
+
+WRITE THIS (reply with only JSON):
+{"descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met","text":"one sentence written in the band descriptor's own language stating the level achieved, adapted to this script. Add a short qualifier where something limited the assessment, e.g. Assessed on the slides alone, as no recorded delivery was submitted."}],
+"overall":["four paragraphs addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
+"closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
+"enhancements":["three or four short standalone paragraphs, each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
+"grade":"suggested grade exactly as one line of the grade scale, e.g. A minus, 20",
+"why":"one sentence for the lecturer only explaining the suggested grade against the bands",
+"comments":[{"location":"section name or heading as it appears in the work, or slide or file name","page":"page, slide or line number","comment":"two to four sentences, a mix of praise and specific correction (factual errors, wrong framework, missing sources, contradictions)"}],
+"flags":["anything the lecturer should check by hand, e.g. missing files, a recording referenced but not supplied, possible referencing or integrity concerns, parts that could not be read. Empty array if none."]}
+One descriptor per learning outcome, in order. About five line comments, ordered through the document.
+
+${files}`;
+  return `You are drafting formative, on script feedback for a UK higher education lecturer, who will review and edit it before release. This is a draft or interim submission: the aim is to help ${first} improve before final hand in, so feed forward. Do not give a grade. ${STYLE}
+
+${assessBlock()}
+
+WRITE THIS (reply with only JSON):
+{"overall":["two or three paragraphs addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
+"progress":[{"outcome":"outcome title exactly as listed","text":"one or two sentences on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
+"enhancements":["four to six short standalone paragraphs, each starting with an instruction verb, then one sentence of why"],
+"comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one to three sentences of on script feedback: what works, what is wrong or missing, and what to do about it"}],
+"flags":["anything the lecturer should check by hand. Empty array if none."]}
+Give ten to twenty on script comments, ordered through the work, spread across all files, and each tied to a specific place.
+
+${files}`;
+}
+
+let timer=null;
+$('#gen').onclick=async()=>{
+  const st=$('#sstatus'),name=$('#sname').value.trim();
+  if(!name){st.textContent='Add the student name.';st.className='status err';$('#sname').focus();return}
+  if(!subFiles.length){st.textContent='Add the student files.';st.className='status err';return}
+  if(!cur().outcomes.length){st.textContent='Set up the learning outcomes in step 1 first.';st.className='status err';return}
+  const sample=await getSample();if(!sample){st.textContent='Claude is not connected. Open Settings and add your Anthropic API key, or open the app inside Claude.';st.className='status err';return}
+  $('#gen').disabled=true;$('#stop').hidden=false;
+  try{
+    let {text,imgs}=await readAll(subFiles,st);listFiles();
+    const lim=await sample.limits().catch(()=>null);let dropped=0;
+    if(imgs.length&&!lim?.images){dropped=imgs.length;imgs=[]}
+    else if(lim?.images&&imgs.length>lim.images.maxCount){dropped=imgs.length-lim.images.maxCount;imgs=imgs.slice(0,lim.images.maxCount)}
+    if(!text.trim()&&!imgs.length)throw {code:'nothing'};
+    const p=promptFor(name,cap(text,170000),$('#notes').value.trim(),imgs.length,imgs.map(b=>b.label));
+    st.textContent='';const t0=Date.now();let chars=0;
+    showProgress('Reading the work and drafting. Thorough mode usually takes one to three minutes.');
+    timer=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$('#ptext').textContent=chars?`Writing the draft... ${s}s`:`Thinking... ${s}s`},1000);
+    ctl=new AbortController();
+    const opts={modelTier:$('#depth').value,signal:ctl.signal,onText:({text})=>{chars=text.length},cache:false};
+    if(imgs.length)opts.images=imgs;
+    const r=await sample.json(p,opts);
+    draft=normalise(r,name);
+    if(dropped)draft.flags.unshift(`${dropped} image${dropped>1?'s were':' was'} not sent to Claude (limit reached or not available here). Check ${dropped>1?'them':'it'} by hand.`);
+    if(subFiles.some(f=>f.err))draft.flags.unshift('Some files could not be read: '+subFiles.filter(f=>f.err).map(f=>f.name).join(', ')+'.');
+    saveDraft();renderDraft();st.textContent='Draft ready. Edit anything on the sheet, then copy.';st.className='status good';
+  }catch(e){st.textContent=e?.code==='nothing'?'No readable text or images were found in those files.':errCopy(e);st.className='status err';if(draft)renderDraft();else showEmpty()}
+  clearInterval(timer);ctl=null;$('#gen').disabled=false;$('#stop').hidden=true;
+};
+$('#stop').onclick=()=>ctl?.abort();
+
+function normalise(r,name){
+  const arr=x=>Array.isArray(x)?x.map(v=>typeof v==='string'?nodash(v):v):[];
+  const d={mode,name,assess:curId,at:Date.now(),overall:arr(r.overall),enhancements:arr(r.enhancements),flags:arr(r.flags).map(String),
+    comments:(r.comments||[]).map(c=>({location:nodash(c.location),page:String(c.page??''),comment:nodash(c.comment)}))};
+  if(mode==='summative'){d.descriptors=(r.descriptors||[]).map(x=>({outcome:String(x.outcome||''),band:String(x.band||''),text:nodash(x.text)}));d.closing=nodash(r.closing||'Overall a good assessment, well done.');d.grade=String(r.grade||'');d.why=nodash(r.why||'')}
+  else d.progress=(r.progress||[]).map(x=>({outcome:String(x.outcome||''),text:nodash(x.text)}));
+  return d;
+}
+
+/* ---------- the sheet ---------- */
+function showEmpty(){draft=null;$('#sheet').innerHTML=`<div class="empty"><b>No draft yet</b>Set up the assessment, add the student's files and press Generate draft.<br><button class="small" id="showSample" style="margin-top:14px">Show an example draft</button></div>`;$('#showSample').onclick=()=>{draft=JSON.parse(JSON.stringify(SAMPLE_DRAFT));renderDraft()}}
+function showProgress(msg){$('#sheet').innerHTML=`<div class="progress"><span class="pen"></span><span id="ptext">Thinking...</span></div><p class="hint">${esc(msg)}</p>`}
+const ta=(path,val,rows=2,label='')=>`<textarea data-p="${path}" rows="${rows}" aria-label="${esc(label)}">${esc(val)}</textarea>`;
+const secHead=(t,key)=>`<div class="sechead"><h3>${t}</h3><button class="small" data-copy="${key}">Copy</button></div>`;
+function renderDraft(){
+  const d=draft,sum=d.mode==='summative',a=assessments.find(x=>x.id===d.assess)||cur();
+  let h=`<div class="sheethead"><input class="sname" type="text" data-p="name" value="${esc(d.name)}" aria-label="Student name"><span class="draft">${d.sample?'Example':'Draft'} · ${sum?'Summative':'Formative'}</span></div>`;
+  if(d.flags?.length)h+=d.flags.map(f=>`<div class="flag"><b>Check:</b> ${esc(f)}</div>`).join('');
+  if(sum){
+    h+=`<div class="sec">${secHead('Secondary descriptors met','descriptors')}`+d.descriptors.map((x,i)=>{const o=a.outcomes.find(o=>o.title===x.outcome)||a.outcomes[i];
+      const opts=o?o.bands.map(b=>`<option${b.label===x.band?' selected':''}>${esc(b.label)}</option>`).join(''):'';
+      return `<div class="dsc"><div class="meta"><span>${esc(x.outcome)}</span>${o?`<select data-band="${i}" aria-label="Band"><option value="">Band</option>${opts}</select><span>choosing a band swaps in its descriptor</span>`:''}</div>${ta('descriptors.'+i+'.text',x.text,2,'Descriptor')}</div>`}).join('')+`</div>`;
+  }else if(d.progress?.length){
+    h+=`<div class="sec">${secHead('Progress against learning outcomes','progress')}`+d.progress.map((x,i)=>`<div class="dsc"><div class="meta">${esc(x.outcome)}</div>${ta('progress.'+i+'.text',x.text,2,'Progress')}</div>`).join('')+`</div>`;
+  }
+  h+=`<div class="sec">${secHead('Overall feedback','overall')}`+d.overall.map((p,i)=>ta('overall.'+i,p,3,'Paragraph')).join('')+(sum?ta('closing',d.closing,1,'Closing line'):'')+`</div>`;
+  h+=`<div class="sec">${secHead(sum?'Areas for enhancement':'Next steps','enhancements')}`+d.enhancements.map((p,i)=>`<div class="row" style="align-items:start;flex-wrap:nowrap">${ta('enhancements.'+i,p,2,'Area')}<button class="link" data-del="enhancements.${i}" aria-label="Remove">×</button></div>`).join('')+`<button class="small" data-add="enhancements">Add</button></div>`;
+  if(sum){const sc=scaleList();const has=sc.includes(d.grade);
+    h+=`<div class="sec">${secHead('Grade','grade')}<div class="gradeline"><select data-p="grade" aria-label="Grade">${has?'':`<option selected>${esc(d.grade)}</option>`}${sc.map(g=>`<option${g===d.grade?' selected':''}>${esc(g)}</option>`).join('')}</select><span id="gradeOut" style="font-weight:600"></span>${d.why?`<span class="why">Suggested because: ${esc(d.why)} The grade is your call.</span>`:''}</div></div>`}
+  h+=`<div class="sec">${secHead(sum?'Line comments':'On script comments','comments')}`+d.comments.map((c,i)=>`<div class="lc"><input type="text" data-p="comments.${i}.location" value="${esc(c.location)}" aria-label="Location"><input type="text" data-p="comments.${i}.page" value="${esc(c.page)}" aria-label="Page"><button class="link" data-del="comments.${i}" aria-label="Remove comment">×</button>${ta('comments.'+i+'.comment',c.comment,2,'Comment')}</div>`).join('')+`<button class="small" data-add="comments">Add comment</button></div>`;
+  h+=`<div class="copybar"><span class="status" id="cstatus" style="margin:0 auto 0 0"></span><button class="primary" data-copy="all">Copy all for SpeedGrader</button></div>`;
+  $('#sheet').innerHTML=h;updateGrade();requestAnimationFrame(growAll);
+}
+const gradeText=g=>{const m=String(g).match(/^(.*?),\s*(\d+)\s*$/);return m?`Grade: ${m[1]} (${m[2]})`:`Grade: ${g}`};
+function updateGrade(){const o=$('#gradeOut');if(o)o.textContent=gradeText(draft.grade)}
+function setPath(p,v){const k=p.split('.');let o=draft;while(k.length>1)o=o[k.shift()];o[k[0]]=v}
+let saveT;
+$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){setPath(t.dataset.p,t.value);if(t.dataset.p==='grade')updateGrade();clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}});
+$('#sheet').addEventListener('change',e=>{const t=e.target;if(t.dataset.band!==undefined){const i=+t.dataset.band,a=assessments.find(x=>x.id===draft.assess)||cur();const x=draft.descriptors[i];const o=a.outcomes.find(o=>o.title===x.outcome)||a.outcomes[i];const b=o?.bands.find(b=>b.label===t.value);x.band=t.value;if(b){x.text=nodash(b.descriptor);renderDraft()}saveDraft()}});
+$('#sheet').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.del){const [k,i]=t.dataset.del.split('.');draft[k].splice(+i,1);renderDraft();saveDraft()}
+  if(t.dataset.add){draft[t.dataset.add].push(t.dataset.add==='comments'?{location:'',page:'',comment:''}:'');renderDraft();saveDraft()}
+  if(t.dataset.copy)copy(t.dataset.copy,t)});
+
+function plain(key){const d=draft,sum=d.mode==='summative';
+  const parts={descriptors:()=>(d.descriptors||[]).map(x=>x.text).join('\n\n'),progress:()=>(d.progress||[]).map(x=>x.text).join('\n\n'),
+    overall:()=>d.overall.join('\n\n')+(sum&&d.closing?'\n\n'+d.closing:''),enhancements:()=>d.enhancements.filter(Boolean).join('\n\n'),
+    grade:()=>gradeText(d.grade),comments:()=>d.comments.map(c=>`${c.location}${c.page?`, ${/^\d/.test(c.page)?(c.location&&/slide/i.test(c.location)?'slide ':'page '):''}${c.page}`:''}. ${c.comment}`).join('\n\n')};
+  if(key!=='all')return parts[key]();
+  const out=[d.name];
+  if(sum)out.push('Secondary descriptors met',parts.descriptors(),'Overall feedback',parts.overall(),'Areas for enhancement',parts.enhancements(),parts.grade(),'Line comments',parts.comments());
+  else{out.push('Overall feedback',parts.overall());if(d.progress?.length)out.push('Progress against learning outcomes',parts.progress());out.push('Next steps',parts.enhancements(),'On script comments',parts.comments())}
+  return out.join('\n\n');
+}
+async function copy(key,btn){const txt=plain(key);let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(_){}t.remove()}
+  const old=btn.textContent;btn.textContent=ok?'Copied':'Copy failed';setTimeout(()=>btn.textContent=old,1600);
+  if(!ok){const s=$('#cstatus');if(s){s.textContent='Your browser blocked copying. Select the text in the boxes and copy by hand.';s.className='status err'}}}
+
+/* ---------- saved drafts ---------- */
+function saveDraft(){if(!draft||draft.sample)return;const all=store.get('md.drafts',[]);const i=all.findIndex(x=>x.assess===draft.assess&&x.at===draft.at);if(i>=0)all[i]=draft;else all.push(draft);store.set('md.drafts',all.slice(-200));renderSaved()}
+function renderSaved(){const all=store.get('md.drafts',[]).filter(x=>x.assess===curId);
+  $('#saved').innerHTML=all.length?all.map(x=>`<button class="small" data-open="${x.at}">${esc(x.name)}${x.mode==='formative'?' (F)':''}</button>`).join(''):'<span class="hint" style="margin:0">None yet.</span>'}
+$('#saved').onclick=e=>{const at=e.target.dataset.open;if(!at)return;draft=store.get('md.drafts',[]).find(x=>String(x.at)===at);if(draft){mode=draft.mode;setMode(mode);renderDraft()}};
+
+/* ---------- mode ---------- */
+function setMode(m){mode=m;$('#mSum').setAttribute('aria-pressed',m==='summative');$('#mFor').setAttribute('aria-pressed',m==='formative');
+  $('#mhint').textContent=m==='summative'?'Full feedback in your format: descriptors met, overall feedback, areas for enhancement, grade and line comments.':'On script feedback for a draft: comments tied to pages, slides or code lines, a short overview and next steps. No grade.'}
+$('#mSum').onclick=()=>setMode('summative');$('#mFor').onclick=()=>setMode('formative');
+
+if(window.pdfjsLib&&!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+$('#setBtn').onclick=()=>{const p=$('#setPanel');p.hidden=!p.hidden;$('#setBtn').setAttribute('aria-expanded',!p.hidden);$('#apikey').value=getKey()};
+$('#keySave').onclick=()=>{try{localStorage.setItem('md.apikey',$('#apikey').value.trim());$('#keyStatus').textContent='Saved in this browser.';$('#keyStatus').className='status good'}catch(e){$('#keyStatus').textContent='This browser blocked saving.';$('#keyStatus').className='status err'}};
+$('#keyClear').onclick=()=>{try{localStorage.removeItem('md.apikey')}catch(e){}$('#apikey').value='';$('#keyStatus').textContent='Key removed.';$('#keyStatus').className='status'};
+setMode('summative');renderAssess();listFiles();
+draft=JSON.parse(JSON.stringify(SAMPLE_DRAFT));renderDraft();
+}
+</script>
+
+</body>
+</html>
