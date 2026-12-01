@@ -135,8 +135,8 @@ button:disabled{opacity:.5;cursor:default}
 
   <section class="panel" id="p2">
     <h2><span class="n">2</span> Student work</h2>
-    <label for="sname">Student name</label>
-    <input type="text" id="sname" placeholder="First and last name">
+    <label for="sname">Student name (optional)</label>
+    <input type="text" id="sname" placeholder="Leave blank to read it from the work">
     <label>Feedback type</label>
     <div class="seg" role="group" aria-label="Feedback type">
       <button id="mSum" aria-pressed="true">Summative</button>
@@ -332,14 +332,14 @@ $('#extract').onclick=async()=>{
     const {text}=await readAll(briefFiles,st);
     st.textContent='Reading the brief with Claude. This can take a minute...';
     const prompt=`You are helping a UK higher education lecturer set up marking for an assessment. Read the assessment brief and rubric below and reply with only JSON in this shape:
-{"title":"module and assessment name","context":"4 to 8 sentences: the scenario or client, exactly what students must produce, the deliverables and any categories or frameworks the brief names that students must use","outcomes":[{"title":"short name of the learning outcome","bands":[{"label":"band label exactly as the rubric names it, e.g. A, 70+, Excellent, Distinction","descriptor":"the band descriptor for this outcome, verbatim from the rubric where possible"}]}],"scale":["letter, points"]}
+{"title":"the module name and assessment name exactly as the brief states them, e.g. Programming Fundamentals Assessment 1 of 2","context":"4 to 8 sentences: the scenario or client, exactly what students must produce, the deliverables and any categories or frameworks the brief names that students must use","outcomes":[{"title":"short name of the learning outcome","bands":[{"label":"band label exactly as the rubric names it, e.g. A, 70+, Excellent, Distinction","descriptor":"the band descriptor for this outcome, verbatim from the rubric where possible"}]}],"scale":["letter, points"]}
 Order bands from highest to lowest. Include every learning outcome assessed and every band the rubric gives. If the rubric gives a grade scale with letter grades and points, list it highest first in "scale", else give []. British English.
 
 BRIEF AND RUBRIC:
 ${cap(text,150000)}`;
     const r=await sample.json(prompt,{modelTier:'default'});
     const a=cur();
-    if(r.title&&!a.title)a.title=r.title;
+    if(r.title)a.title=String(r.title);
     a.context=r.context||a.context;
     a.outcomes=(r.outcomes||[]).map(o=>({title:String(o.title||''),bands:(o.bands||[]).map(b=>({label:String(b.label||''),descriptor:String(b.descriptor||'')}))}));
     if(Array.isArray(r.scale)&&r.scale.length)a.scale=r.scale.map(String).join('\n');
@@ -384,8 +384,8 @@ PRIMARY LEVEL DESCRIPTORS (institutional, use these to decide the overall grade 
 ${PRIMARY}`}
 
 function promptFor(name,student,notes,nImgs,imgLabels){
-  const first=(name.trim().split(/\s+/)[0])||'the student';
-  const files=`STUDENT: ${name}
+  const first=name?name.trim().split(/\s+/)[0]:'[the student\'s first name, as found in the work]';
+  const files=`STUDENT: ${name||'Not given. Find the student\'s full name in the files (cover page, title slide, header, file names, code comments) and use their first name throughout.'}
 ${notes?`LECTURER'S NOTES (take these into account, they override your own reading where they conflict):\n${notes}\n`:''}
 ${nImgs?`IMAGES ATTACHED, in this order: ${imgLabels.join('; ')}\n`:''}
 STUDENT FILES (markers like [file, page N], [file, slide N] or line numbers show location; Word page numbers are approximate):
@@ -395,7 +395,7 @@ ${student}`;
 ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
-{"descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met","text":"one sentence written in the band descriptor's own language stating the level achieved, adapted to this script. Add a short qualifier where something limited the assessment, e.g. Assessed on the slides alone, as no recorded delivery was submitted."}],
+{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met","text":"one sentence written in the band descriptor's own language stating the level achieved, adapted to this script. Add a short qualifier where something limited the assessment, e.g. Assessed on the slides alone, as no recorded delivery was submitted."}],
 "overall":["exactly four paragraphs of two or three sentences each (about 40 to 70 words each) addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
 "closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
 "enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
@@ -413,7 +413,7 @@ ${files}`;
 ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
-{"overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
+{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
 "progress":[{"outcome":"outcome title exactly as listed","text":"one sentence on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
 "enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb"],
 "comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one or two short sentences (under 40 words) of on script feedback: what works, what is wrong or missing, and what to do about it"}],
@@ -428,8 +428,7 @@ ${files}`;
 let timer=null;
 $('#gen').onclick=async()=>{
   const st=$('#sstatus'),name=$('#sname').value.trim();
-  if(!name){st.textContent='Add the student name.';st.className='status err';$('#sname').focus();return}
-  if(!subFiles.length){st.textContent='Add the student files.';st.className='status err';return}
+    if(!subFiles.length){st.textContent='Add the student files.';st.className='status err';return}
   if(!cur().outcomes.length){st.textContent='Set up the learning outcomes in step 1 first.';st.className='status err';return}
   const sample=await getSample();if(!sample){st.textContent='Claude is not connected. Open Settings and add your Anthropic API key, or open the app inside Claude.';st.className='status err';return}
   $('#gen').disabled=true;$('#stop').hidden=false;
@@ -447,7 +446,7 @@ $('#gen').onclick=async()=>{
     const opts={modelTier:$('#depth').value,signal:ctl.signal,onText:({text})=>{chars=text.length},cache:false};
     if(imgs.length)opts.images=imgs;
     const r=await sample.json(p,opts);
-    draft=normalise(r,name);
+    draft=normalise(r,name);if(!name&&!String(r.student_name||'').trim())draft.flags.unshift('The student name was not found in the work. Add it at the top of the sheet.');
     if(dropped)draft.flags.unshift(`${dropped} image${dropped>1?'s were':' was'} not sent to Claude (limit reached or not available here). Check ${dropped>1?'them':'it'} by hand.`);
     if(subFiles.some(f=>f.err))draft.flags.unshift('Some files could not be read: '+subFiles.filter(f=>f.err).map(f=>f.name).join(', ')+'.');
     saveDraft();renderDraft();st.textContent='Draft ready. Edit anything on the sheet, then copy.';st.className='status good';
@@ -458,7 +457,8 @@ $('#stop').onclick=()=>ctl?.abort();
 
 function normalise(r,name){
   const arr=x=>Array.isArray(x)?x.map(v=>typeof v==='string'?nodash(v):v):[];
-  const d={mode,name,assess:curId,at:Date.now(),overall:arr(r.overall),enhancements:arr(r.enhancements),flags:arr(r.flags).map(String),
+  const found=String(r.student_name||'').trim();
+  const d={mode,name:name||found||'Student',assess:curId,at:Date.now(),overall:arr(r.overall),enhancements:arr(r.enhancements),flags:arr(r.flags).map(String),
     comments:(r.comments||[]).map(c=>({location:nodash(c.location),page:String(c.page??''),comment:nodash(c.comment)}))};
   if(mode==='summative'){d.descriptors=(r.descriptors||[]).map(x=>({outcome:String(x.outcome||''),band:String(x.band||''),text:nodash(x.text)}));d.closing=nodash(r.closing||'Overall a good assessment, well done.');d.grade=String(r.grade||'');d.why=nodash(r.why||'')}
   else d.progress=(r.progress||[]).map(x=>({outcome:String(x.outcome||''),text:nodash(x.text)}));
