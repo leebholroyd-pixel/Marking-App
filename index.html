@@ -395,7 +395,7 @@ ${student}`;
 ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
-{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met","text":"one sentence written in the band descriptor's own language stating the level achieved, adapted to this script. Add a short qualifier where something limited the assessment, e.g. Assessed on the slides alone, as no recorded delivery was submitted."}],
+{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met, copied exactly from the labels listed above"}],
 "overall":["exactly four paragraphs of two or three sentences each (about 40 to 70 words each) addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
 "closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
 "enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
@@ -460,7 +460,11 @@ function normalise(r,name){
   const found=String(r.student_name||'').trim();
   const d={mode,name:name||found||'Student',assess:curId,at:Date.now(),overall:arr(r.overall),enhancements:arr(r.enhancements),flags:arr(r.flags).map(String),
     comments:(r.comments||[]).map(c=>({location:nodash(c.location),page:String(c.page??''),comment:nodash(c.comment)}))};
-  if(mode==='summative'){d.descriptors=(r.descriptors||[]).map(x=>({outcome:String(x.outcome||''),band:String(x.band||''),text:nodash(x.text)}));d.closing=nodash(r.closing||'Overall a good assessment, well done.');d.grade=String(r.grade||'');d.why=nodash(r.why||'')}
+  if(mode==='summative'){const asmt=cur(),norm=v=>String(v||'').trim().toLowerCase();
+    d.descriptors=asmt.outcomes.map((o,i)=>{const x=(r.descriptors||[]).find(x=>norm(x.outcome)===norm(o.title))||(r.descriptors||[])[i]||{};
+      const b=o.bands.find(b=>norm(b.label)===norm(x.band));
+      if(!b)d.flags.push(`No band was matched for "${o.title}". Choose one from the dropdown.`);
+      return {outcome:o.title,band:b?b.label:'',text:b?nodash(b.descriptor):''}});d.closing=nodash(r.closing||'Overall a good assessment, well done.');d.grade=String(r.grade||'');d.why=nodash(r.why||'')}
   else d.progress=(r.progress||[]).map(x=>({outcome:String(x.outcome||''),text:nodash(x.text)}));
   return d;
 }
