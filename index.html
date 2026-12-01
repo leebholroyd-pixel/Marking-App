@@ -192,23 +192,10 @@ Fail, Marginal fail (F1, 7): Attainment deficient in respect of specific intende
 Fail, Fail (F2, 4): Attainment of intended learning outcomes appreciably deficient in critical respects, lacking secure basis in relevant factual and analytical dimensions.
 Fail, Poor fail (F3, 2): Attainment of intended learning outcomes appreciably deficient in respect of nearly all intended learning outcomes, with irrelevant use of materials and incomplete and flawed explanation.
 Fail, Very poor fail (F4, 0): No convincing evidence of attainment of any intended learning outcomes, such treatment of the subject as is in evidence being directionless and fragmentary.`;
-const SAMPLE_ASSESS={id:'sample',title:'Example: Data Analytics report and presentation',context:'Report and recorded presentation for a small independent cafe owner. Classify and evaluate the client data pack (till, loyalty, reviews, reference and open data) as open, public or proprietary; apply the data analytics lifecycle to the client; judge big data characteristics; compare data integration and communication methods and recommend one in a recorded presentation for a non technical client.',
- outcomes:[
- {title:'Data types and structures',bands:[{label:'A',descriptor:'Critically evaluates a wide range of data types and structures to an excellent standard, classifying every source correctly with insightful judgement.'},{label:'B',descriptor:'Critically evaluates a good range of data types and structures, classifying sources correctly and judging most of them well, with only minor gaps in depth.'},{label:'C',descriptor:'Evaluates a range of data types and structures with mostly correct classification, though judgement is descriptive in places.'}]},
- {title:'Analytics lifecycle and big data',bands:[{label:'A',descriptor:'Provides an excellent discussion of the data analytics lifecycle applied directly to the client, with a strong account of how big data is incorporated into current industry practice.'},{label:'B',descriptor:'Provides a good discussion of the data analytics lifecycle applied to the client, with a clear account of big data in current industry practice, though some phases or characteristics are covered more thinly than others.'},{label:'C',descriptor:'Describes the lifecycle and big data with some application to the client, mostly in general terms.'}]},
- {title:'Integration and communication',bands:[{label:'A',descriptor:'Critically evaluates data integration and communication methods to an excellent standard in the recorded presentation, comparing approaches and recommending one with clear justification.'},{label:'B',descriptor:'Covers data integration and communication methods in the recorded presentation and reaches a recommendation, though alternatives are not seriously compared and the presentation is pitched unevenly for the audience.'},{label:'C',descriptor:'Identifies integration and communication methods with a limited comparison and a weakly justified recommendation.'}]}],
- scale:DEFAULT_SCALE};
-const SAMPLE_DRAFT={mode:'summative',name:'Alex Example (sample)',sample:true,
- descriptors:[{outcome:'Data types and structures',band:'B',text:SAMPLE_ASSESS.outcomes[0].bands[1].descriptor},{outcome:'Analytics lifecycle and big data',band:'A',text:'Provides an excellent discussion of the data analytics lifecycle applied directly to the client, with a strong account of how big data is incorporated into current industry practice and where this client does and does not meet those characteristics.'},{outcome:'Integration and communication',band:'A',text:'Critically evaluates data integration and communication methods to an excellent standard in the recorded presentation, comparing approaches, recommending one with clear justification, and communicating the whole of it in a way a non technical client could act on.'}],
- overall:['Alex, a strong submission, and the big data section is its clearest strength. You take each of the five characteristics in turn, define it against a source, and give this client a verdict on every one. Committing to a verdict is the harder half of that section and yours are reasoned from the data rather than guessed.','Your reading is wide and well chosen. Most of your sources are peer reviewed and taken from the library databases, and they support the points you make rather than sitting in a list at the end.','The presentation covers every element the brief lists. The two approaches are compared on cost, on the skills needed and on what happens as the business grows, and you explain why the database was rejected rather than naming it and moving on.','What holds this back is the classification table, where a second framework has crept in, and the lifecycle section, which is recorded rather than applied. Both are short fixes rather than rewrites.'],
- closing:'Overall a very good assessment, well done.',
- enhancements:['Use the brief\'s three categories throughout, open, public and proprietary. Till and loyalty are currently labelled private, which has come across from another source.','Open the lifecycle table out into short paragraphs and complete the operationalise row rather than writing N A.','Cut the slides back to headlines and say the detail out loud.'],
- grade:'A minus, 18',why:'Two outcomes at A, one at B with minor gaps.',
- comments:[{location:'Classification table, Analysis of the data pack',page:'4',comment:'Till and loyalty are both proprietary rather than private. Keep the reading, but classify against open, public and proprietary throughout.'},{location:'Lifecycle table, Operationalise row',page:'5',comment:'This is the one phase left as N A, and it is the one the owner cares most about. Say who maintains it and what has to be true for it to keep running.'}],
- flags:[]};
-
 let assessments=store.get('md.assess',null);
-if(!assessments||!assessments.length)assessments=[SAMPLE_ASSESS];
+const blankA=()=>({id:'a'+Date.now(),title:'',context:'',outcomes:[],scale:DEFAULT_SCALE});
+assessments=(assessments||[]).filter(a=>a.id!=='sample');
+if(!assessments.length)assessments=[blankA()];
 assessments.forEach(a=>{if(!a.scale||a.scale===OLD_SCALE)a.scale=DEFAULT_SCALE});
 let curId=store.get('md.cur',assessments[0].id);
 if(!assessments.find(a=>a.id===curId))curId=assessments[0].id;
@@ -239,7 +226,7 @@ $('#actx').oninput=e=>{cur().context=e.target.value;saveA()};
 $('#ascale').oninput=e=>{cur().scale=e.target.value;saveA()};
 $('#asel').onchange=e=>{curId=e.target.value;saveA();renderAssess();showEmpty()};
 $('#anew').onclick=()=>{const a={id:'a'+Date.now(),title:'',context:'',outcomes:[],scale:DEFAULT_SCALE};assessments.push(a);curId=a.id;saveA();briefFiles.length=0;listFiles();renderAssess();showEmpty();$('#atitle').focus()};
-$('#adel').onclick=()=>{const b=$('#adel');if(b.dataset.armed){assessments=assessments.filter(a=>a.id!==curId);if(!assessments.length)assessments=[SAMPLE_ASSESS];curId=assessments[0].id;saveA();renderAssess();showEmpty();b.textContent='Delete';delete b.dataset.armed}else{b.textContent='Confirm delete';b.dataset.armed=1;setTimeout(()=>{b.textContent='Delete';delete b.dataset.armed},4000)}};
+$('#adel').onclick=()=>{const b=$('#adel');if(b.dataset.armed){assessments=assessments.filter(a=>a.id!==curId);if(!assessments.length)assessments=[blankA()];curId=assessments[0].id;saveA();renderAssess();showEmpty();b.textContent='Delete';delete b.dataset.armed}else{b.textContent='Confirm delete';b.dataset.armed=1;setTimeout(()=>{b.textContent='Delete';delete b.dataset.armed},4000)}};
 const scaleList=()=>(cur().scale||DEFAULT_SCALE).split('\n').map(s=>s.trim()).filter(Boolean);
 
 /* ---------- file reading ---------- */
@@ -470,7 +457,7 @@ function normalise(r,name){
 }
 
 /* ---------- the sheet ---------- */
-function showEmpty(){draft=null;$('#sheet').innerHTML=`<div class="empty"><b>No draft yet</b>Set up the assessment, add the student's files and press Generate draft.<br><button class="small" id="showSample" style="margin-top:14px">Show an example draft</button></div>`;$('#showSample').onclick=()=>{draft=JSON.parse(JSON.stringify(SAMPLE_DRAFT));renderDraft()}}
+function showEmpty(){draft=null;$('#sheet').innerHTML=`<div class="empty"><b>No draft yet</b>Set up the assessment, add the student's files and press Generate draft.</div>`}
 function showProgress(msg){$('#sheet').innerHTML=`<div class="progress"><span class="pen"></span><span id="ptext">Thinking...</span></div><p class="hint">${esc(msg)}</p>`}
 const ta=(path,val,rows=2,label='')=>`<textarea data-p="${path}" rows="${rows}" aria-label="${esc(label)}">${esc(val)}</textarea>`;
 const secHead=(t,key)=>`<div class="sechead"><h3>${t}</h3><button class="small" data-copy="${key}">Copy</button></div>`;
@@ -490,7 +477,7 @@ function renderDraft(){
   if(sum){const sc=scaleList();const has=sc.includes(d.grade);
     h+=`<div class="sec">${secHead('Grade','grade')}<div class="gradeline"><select data-p="grade" aria-label="Grade">${has?'':`<option selected>${esc(d.grade)}</option>`}${sc.map(g=>`<option${g===d.grade?' selected':''}>${esc(g)}</option>`).join('')}</select><span id="gradeOut" style="font-weight:600"></span>${d.why?`<span class="why">Suggested because: ${esc(d.why)} The grade is your call.</span>`:''}</div></div>`}
   h+=`<div class="sec">${secHead(sum?'Line comments':'On script comments','comments')}`+d.comments.map((c,i)=>`<div class="lc"><input type="text" data-p="comments.${i}.location" value="${esc(c.location)}" aria-label="Location"><input type="text" data-p="comments.${i}.page" value="${esc(c.page)}" aria-label="Page"><button class="link" data-del="comments.${i}" aria-label="Remove comment">×</button>${ta('comments.'+i+'.comment',c.comment,2,'Comment')}</div>`).join('')+`<button class="small" data-add="comments">Add comment</button></div>`;
-  h+=`<div class="copybar"><span class="status" id="cstatus" style="margin:0 auto 0 0"></span><button class="primary" data-copy="all">Copy all for SpeedGrader</button></div>`;
+  h+=`<div class="copybar"><span class="status" id="cstatus" style="margin:0 auto 0 0"></span><button id="saveBtn">Save</button><button id="nextBtn">Save and next student</button><button class="primary" data-copy="all">Copy all for SpeedGrader</button></div>`;
   $('#sheet').innerHTML=h;updateGrade();requestAnimationFrame(growAll);
 }
 const gradeText=g=>{const m=String(g).match(/^(.*?),\s*(\d+)\s*$/);return m?`Grade: ${m[1]} (${m[2]})`:`Grade: ${g}`};
@@ -502,7 +489,9 @@ $('#sheet').addEventListener('change',e=>{const t=e.target;if(t.dataset.band!==u
 $('#sheet').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.del){const [k,i]=t.dataset.del.split('.');draft[k].splice(+i,1);renderDraft();saveDraft()}
   if(t.dataset.add){draft[t.dataset.add].push(t.dataset.add==='comments'?{location:'',page:'',comment:''}:'');renderDraft();saveDraft()}
-  if(t.dataset.copy)copy(t.dataset.copy,t)});
+  if(t.dataset.copy)copy(t.dataset.copy,t);
+  if(t.id==='saveBtn'){saveDraft();t.textContent='Saved';setTimeout(()=>t.textContent='Save',1500)}
+  if(t.id==='nextBtn')nextStudent()});
 
 function plain(key){const d=draft,sum=d.mode==='summative';
   const parts={descriptors:()=>(d.descriptors||[]).map(x=>x.text).join('\n\n'),progress:()=>(d.progress||[]).map(x=>x.text).join('\n\n'),
@@ -520,6 +509,8 @@ async function copy(key,btn){const txt=plain(key);let ok=false;
   if(!ok){const s=$('#cstatus');if(s){s.textContent='Your browser blocked copying. Select the text in the boxes and copy by hand.';s.className='status err'}}}
 
 /* ---------- saved drafts ---------- */
+function nextStudent(){saveDraft();subFiles.length=0;listFiles();$('#sname').value='';$('#notes').value='';showEmpty();
+  const st=$('#sstatus');st.textContent='Saved. Add the next student\'s files.';st.className='status good';$('#p2').scrollIntoView({behavior:'smooth',block:'start'});$('#sfile').focus()}
 function saveDraft(){if(!draft||draft.sample)return;const all=store.get('md.drafts',[]);const i=all.findIndex(x=>x.assess===draft.assess&&x.at===draft.at);if(i>=0)all[i]=draft;else all.push(draft);store.set('md.drafts',all.slice(-200));renderSaved()}
 function renderSaved(){const all=store.get('md.drafts',[]).filter(x=>x.assess===curId);
   $('#saved').innerHTML=all.length?all.map(x=>`<button class="small" data-open="${x.at}">${esc(x.name)}${x.mode==='formative'?' (F)':''}</button>`).join(''):'<span class="hint" style="margin:0">None yet.</span>'}
@@ -535,7 +526,7 @@ $('#setBtn').onclick=()=>{const p=$('#setPanel');p.hidden=!p.hidden;$('#setBtn')
 $('#keySave').onclick=()=>{try{localStorage.setItem('md.apikey',$('#apikey').value.trim());$('#keyStatus').textContent='Saved in this browser.';$('#keyStatus').className='status good'}catch(e){$('#keyStatus').textContent='This browser blocked saving.';$('#keyStatus').className='status err'}};
 $('#keyClear').onclick=()=>{try{localStorage.removeItem('md.apikey')}catch(e){}$('#apikey').value='';$('#keyStatus').textContent='Key removed.';$('#keyStatus').className='status'};
 setMode('summative');renderAssess();listFiles();
-draft=JSON.parse(JSON.stringify(SAMPLE_DRAFT));renderDraft();
+showEmpty();
 }
 </script>
 
