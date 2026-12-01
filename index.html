@@ -349,6 +349,26 @@ ${cap(text,150000)}`;
   btn.disabled=false;
 };
 
+const EXAMPLE=`LENGTH AND STYLE MODEL. This is the lecturer's own example and it is the MAXIMUM length. Match its length and plainness; shorter is fine. Do not add sections, headings or extra commentary.
+---
+Secondary descriptors met
+Critically evaluates a good range of data types and structures, classifying sources correctly and judging most of them well, with only minor gaps in depth.
+Provides an excellent discussion of the data analytics lifecycle applied directly to the client, with a strong account of how big data is incorporated into current industry practice and where this client does and does not meet those characteristics.
+Overall feedback
+Alex, a strong submission, and the big data section is its clearest strength. You take each of the five characteristics in turn, define it against a source, and give this client a verdict on every one. Committing to a verdict is the harder half of that section and yours are reasoned from the data rather than guessed.
+Your reading is wide and well chosen. Ten sources, most of them peer reviewed and taken from the library databases, and they support the points you make rather than sitting in a list at the end.
+The presentation covers every element the brief lists. The two approaches are compared on cost, on the skills needed and on what happens as the business grows, and you explain why the database was rejected rather than naming it and moving on.
+What holds this back is the classification table, where a second framework has crept in, and the lifecycle section, which is recorded rather than applied. Both are short fixes rather than rewrites.
+Overall a very good assessment, well done.
+Areas for enhancement
+Use the brief's three categories throughout, open, public and proprietary. Till and loyalty are currently labelled private, which has come across from the Indeed source.
+Open the lifecycle table out into short paragraphs and complete the operationalise row rather than writing N A.
+Cut the slides back to headlines and say the detail out loud.
+Grade: A minus (18)
+Line comments
+Classification table, Analysis of the data pack, page 4. Till and loyalty are both proprietary rather than private. Keep the reading, but classify against open, public and proprietary throughout.
+Big data section, page 6. The strongest part of the report. One correction, the business has been collecting for eight years rather than eighteen.
+---`;
 const STYLE=`HOUSE STYLE (follow exactly):
 British English. Plain prose, no bullet points, no markdown, no bold. Never use em dashes, en dashes or hyphens in prose: write "non technical", "trade offs", "N A", "well chosen". Direct, specific, warm but candid. Every claim must point at something actually in the student's files: name the section, the source, the figure, the slide. Judge against the brief's own requirements and categories. Credit judgement and committing to a verdict; flag generic theory that is not applied to the client or task. Do not invent content that is not in the files; if something the brief requires is missing, say so plainly.`;
 function assessBlock(){const a=cur();return `ASSESSMENT: ${a.title}
@@ -376,14 +396,16 @@ ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
 {"descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met","text":"one sentence written in the band descriptor's own language stating the level achieved, adapted to this script. Add a short qualifier where something limited the assessment, e.g. Assessed on the slides alone, as no recorded delivery was submitted."}],
-"overall":["four paragraphs addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
+"overall":["exactly four paragraphs of two or three sentences each (about 40 to 70 words each) addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
 "closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
-"enhancements":["three or four short standalone paragraphs, each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
+"enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
 "grade":"suggested grade exactly as one line of the grade scale, e.g. A minus, 20",
 "why":"one sentence for the lecturer only explaining the suggested grade against the bands",
-"comments":[{"location":"section name or heading as it appears in the work, or slide or file name","page":"page, slide or line number","comment":"two to four sentences, a mix of praise and specific correction (factual errors, wrong framework, missing sources, contradictions)"}],
+"comments":[{"location":"section name or heading as it appears in the work, or slide or file name","page":"page, slide or line number","comment":"one to three short sentences (under 50 words), a mix of praise and specific correction (factual errors, wrong framework, missing sources, contradictions)"}],
 "flags":["anything the lecturer should check by hand, e.g. missing files, a recording referenced but not supplied, possible referencing or integrity concerns, parts that could not be read. Empty array if none."]}
-One descriptor per learning outcome, in order. About five line comments, ordered through the document.
+One descriptor per learning outcome, in order, each a single sentence. Three to five line comments, ordered through the document. The whole feedback must stay under 650 words, about one page.
+
+${EXAMPLE}
 
 ${files}`;
   return `You are drafting formative, on script feedback for a UK higher education lecturer, who will review and edit it before release. This is a draft or interim submission: the aim is to help ${first} improve before final hand in, so feed forward. Do not give a grade. ${STYLE}
@@ -391,12 +413,14 @@ ${files}`;
 ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
-{"overall":["two or three paragraphs addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
-"progress":[{"outcome":"outcome title exactly as listed","text":"one or two sentences on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
-"enhancements":["four to six short standalone paragraphs, each starting with an instruction verb, then one sentence of why"],
-"comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one to three sentences of on script feedback: what works, what is wrong or missing, and what to do about it"}],
+{"overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
+"progress":[{"outcome":"outcome title exactly as listed","text":"one sentence on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
+"enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb"],
+"comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one or two short sentences (under 40 words) of on script feedback: what works, what is wrong or missing, and what to do about it"}],
 "flags":["anything the lecturer should check by hand. Empty array if none."]}
-Give ten to twenty on script comments, ordered through the work, spread across all files, and each tied to a specific place.
+Give six to ten on script comments, ordered through the work, each tied to a specific place. The whole feedback must stay under 650 words, about one page. Keep the same plain, concise voice as this example (summative, shown for tone and length only):
+
+${EXAMPLE}
 
 ${files}`;
 }
