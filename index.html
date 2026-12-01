@@ -357,7 +357,14 @@ Classification table, Analysis of the data pack, page 4. Till and loyalty are bo
 Big data section, page 6. The strongest part of the report. One correction, the business has been collecting for eight years rather than eighteen.
 ---`;
 const STYLE=`HOUSE STYLE (follow exactly):
-British English. Plain prose, no bullet points, no markdown, no bold. Never use em dashes, en dashes or hyphens in prose: write "non technical", "trade offs", "N A", "well chosen". Direct, specific, warm but candid. Every claim must point at something actually in the student's files: name the section, the source, the figure, the slide. Judge against the brief's own requirements and categories. Credit judgement and committing to a verdict; flag generic theory that is not applied to the client or task. Do not invent content that is not in the files; if something the brief requires is missing, say so plainly.`;
+British English. Plain prose, no bullet points, no markdown, no bold. Never use em dashes, en dashes or hyphens in prose: write "non technical", "trade offs", "N A", "well chosen". Direct, specific, warm but candid. Every claim must point at something actually in the student's files: name the section, the source, the figure, the slide. Judge against the brief's own requirements and categories. Credit judgement and committing to a verdict; flag generic theory that is not applied to the client or task. Do not invent content that is not in the files; if something the brief requires is missing, say so plainly.
+
+HOW TO WRITE THE OVERALL FEEDBACK (most important):
+Write it as the tutor who has read the whole submission and is talking to this student about their thinking. It must be personal and evaluative, never descriptive.
+Do not summarise or list what the work contains, and do not walk through it section by section. Do not quote or list code, function names, variable names, syntax, file names or technical minutiae; those belong in the line comments only.
+Instead, judge the quality of the student's reasoning, decisions and written explanation: what their choices show about their understanding, where they committed to a judgement and whether it was well argued, what they understood well and what they have not yet grasped, and why that matters for the brief or the client.
+Each paragraph must be about THIS student's work and could not be pasted onto another student's script. Refer to their actual argument, conclusion, recommendation or approach in your own words.
+Speak to the student directly and warmly, as "you", with honest praise where earned and a clear, specific steer on what would lift the work.`;
 function assessBlock(){const a=cur();return `ASSESSMENT: ${a.title}
 CONTEXT AND REQUIREMENTS:
 ${a.context}
@@ -383,7 +390,7 @@ ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
 {"student_name":"the student's full name as written in their work, or an empty string if it does not appear","descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met, copied exactly from the labels listed above"}],
-"overall":["exactly four paragraphs of two or three sentences each (about 40 to 70 words each) addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then gives specific evidence. Paragraph 2 is a second strength tied to concrete detail. Paragraph 3 covers the remaining outcome or the presentation, what was covered and how well it was argued. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
+"overall":["exactly four paragraphs of two or three sentences each (about 40 to 70 words each) addressed to ${first} in the second person. Paragraph 1 opens '${first}, a [strong / well organised / clear] submission, and [X] is its clearest strength.' then says why it is strong, judged on the quality of their reasoning or decisions, not on a list of what they included. Paragraph 2 is a second strength, again about what their thinking shows. Paragraph 3 covers the remaining outcome or the presentation, judging how well they argued and explained it rather than listing what was covered. Paragraph 4 names precisely what holds it back and how big the fix is, e.g. short fixes rather than rewrites, or the difference between this and the band above."],
 "closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
 "enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb such as Use, Open, Trim, Cut, Record, Give, Rewrite, Bring, followed by one sentence of why"],
 "grade":"suggested grade exactly as one line of the grade scale, e.g. A minus, 20",
@@ -400,7 +407,7 @@ ${files}`;
 ${assessBlock()}
 
 WRITE THIS (reply with only JSON):
-{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: where the work currently stands against the brief, the main strength with evidence, and the most important things to change before submission"],
+{"student_name":"the student's full name as written in their work, or an empty string if it does not appear","overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: a personal, evaluative judgement of where their thinking currently stands against the brief, what their approach shows they understand, and the one or two most important things to change before submission; no lists of content and no code"],
 "progress":[{"outcome":"outcome title exactly as listed","text":"one sentence on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
 "enhancements":["three or four standalone paragraphs of one or two short sentences each (under 35 words), each starting with an instruction verb"],
 "comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one or two short sentences (under 40 words) of on script feedback: what works, what is wrong or missing, and what to do about it"}],
