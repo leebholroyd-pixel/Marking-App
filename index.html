@@ -90,6 +90,8 @@ button:disabled{opacity:.5;cursor:default}
 .copybar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:var(--paper);border-top:1px solid var(--rule);padding:12px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-top:28px}
 .preview{border:1px solid var(--rule);border-radius:8px;padding:18px 22px;background:#fff;color:#2d3b45;font:15px/1.55 'Lato','Helvetica Neue',Arial,sans-serif}
 .preview p{margin:0 0 12px}
+.preview ul{margin:0 0 12px;padding-left:22px}
+.preview li{margin:0 0 6px}
 .preview strong{font-weight:700;color:#2d3b45}
 .flag{font-size:13px;background:var(--redbg);border-radius:6px;padding:8px 10px;margin:8px 0}
 @media(max-width:600px){.lc{grid-template-columns:minmax(0,1fr) 70px auto}.band{grid-template-columns:minmax(0,1fr)}}
@@ -345,30 +347,30 @@ Overall feedback
 Riley, your report is completed to an excellent standard. You have addressed key issues within the report, supported by a range of valid and reliable references. The discussion on .NET is particularly commendable, reflecting the level of detail you have considered.
 The programme has been well developed, and the discussion of the code is clear and well commented, demonstrating your understanding of the to do list you have created in C++. The inclusion of higher level technical elements such as vectors is impressive at this early stage of your degree. You could have shown your application running during the discussion, which would have reinforced some of the points made about the code.
 Areas for enhancement
-Application Demonstration: Consider showing your application running during the discussion to reinforce your points about the code.
-Code Comments: Continue to maintain high level comments to demonstrate your understanding and enhance clarity.
+Consider showing your application running during the discussion to reinforce your points about the code.
+Continue to maintain high level comments to demonstrate your understanding and enhance clarity.
 --- Example 2 (B grade)
 Overall feedback
 Jamie, your report is completed to a good standard. You have written and considered some good points regarding high and low level languages, including their applied applications, which is pleasing to see. The report could benefit from a bit more structure and should include referencing in the Harvard format. HELMs could assist you with this.
 The code and technical discussion are well done. You have created an application that showcases a range of variables, both local and global, and the use of techniques such as switch case statements and if statements, which is commendable. Commenting could have been more in depth, and a playthrough of the programme could have supported the technical discussion.
 Areas for enhancement
-Report Structure: Improve the structure of your report and ensure referencing is done in the Harvard format. Consider seeking support from HELMs.
-Code Commenting: Add more detailed comments to your code to enhance clarity.
-Technical Discussion: Include a playthrough of the programme to support your technical discussion.
+Improve the structure of your report and ensure referencing is done in the Harvard format. Consider seeking support from HELMs.
+Add more detailed comments to your code to enhance clarity.
+Include a playthrough of the programme to support your technical discussion.
 --- Example 3 (B minus grade)
 Overall feedback
 Taylor, your report is completed to a good standard. However, you need to work on referencing and introduce more backed up points, as having only two references for the entire report is insufficient for validating your information. Nevertheless, the report raises some good points about the use of languages and their applied aspects, such as usability, which is pleasing to see.
 The programme is well executed, though it could benefit from a few more comments. The technical discussion supports your programme well, demonstrating your understanding. Running the application and discussing it with Visual Studio open, rather than using screenshots, would have allowed you to discuss the programme more holistically.
 Areas for enhancement
-Referencing: Improve your referencing by including more sources to validate your information.
-Technical Discussion: Consider running the application and discussing it live with Visual Studio open to provide a more holistic view of your programme.
+Improve your referencing by including more sources to validate your information.
+Consider running the application and discussing it live with Visual Studio open to provide a more holistic view of your programme.
 --- Example 4 (C grade)
 Overall feedback
 Morgan, your assessment has been completed to a satisfactory standard. You have written a well constructed report that considers some advantages and disadvantages of high and low level code. However, the references used are limited, and including more applied examples would have strengthened your points. Please consider seeking support from HELMs to improve your referencing.
 The application is complete and commented. In the technical discussion, you have discussed the code holistically, but it would have been beneficial to provide more details on the syntax and the purpose of various elements of the code.
 Areas for enhancement
-Referencing: Improve your referencing by including more sources and applied examples to back up your points. Seek support from HELMs if needed.
-Technical Discussion: Provide more details on the syntax and the purpose of code elements in your technical discussion.
+Improve your referencing by including more sources and applied examples to back up your points. Seek support from HELMs if needed.
+Provide more details on the syntax and the purpose of code elements in your technical discussion.
 ---`;
 const STYLE=`HOUSE STYLE (follow exactly):
 British English. Plain prose, no bullet points, no markdown, no bold. Never use em dashes, en dashes or hyphens in prose: write "non technical", "trade offs", "N A", "well chosen". Direct, specific, warm but candid. Every point must be based on what is actually in the student's files. Judge against the brief's own requirements and categories. Credit judgement and committing to a verdict; flag generic theory that is not applied to the client or task. Do not invent content that is not in the files; if something the brief requires is missing, say so plainly.
@@ -405,7 +407,7 @@ WRITE THIS (reply with only JSON):
 {"student_name":"the student's full name as written in their work, or an empty string if it does not appear","descriptors":[{"outcome":"outcome title exactly as listed","band":"band label you judge has been met, copied exactly from the labels listed above"}],
 "overall":["two paragraphs (three only if the assessment has a third distinct part), about 50 to 90 words each, addressed to ${first}, written exactly as described in HOW TO WRITE THE OVERALL FEEDBACK"],
 "closing":"Overall a [very good / good / sound / ...] assessment, well done. (match the grade honestly: A band very good or excellent, B band good, C band sound, D band satisfactory; for a fail, replace this with one honest sentence on what is needed to pass)",
-"enhancements":["two or three items, each a short title of two or three words, a colon, then one or two short instruction sentences, e.g. Referencing: Improve your referencing by including more sources to validate your information. Seek support from HELMs if needed."],
+"enhancements":["two or three items, each one or two short instruction sentences with no title or heading, e.g. Improve your referencing by including more sources to validate your information. Seek support from HELMs if needed."],
 "grade":"suggested grade exactly as one line of the grade scale, e.g. A minus, 20",
 "why":"one sentence for the lecturer only explaining the suggested grade against the bands",
 "flags":["anything the lecturer should check by hand, e.g. missing files, a recording referenced but not supplied, possible referencing or integrity concerns, parts that could not be read. Empty array if none."]}
@@ -421,7 +423,7 @@ ${assessBlock()}
 WRITE THIS (reply with only JSON):
 {"student_name":"the student's full name as written in their work, or an empty string if it does not appear","overall":["two short paragraphs (about 40 to 70 words each) addressed to ${first} in the second person: a personal, evaluative judgement of where their thinking currently stands against the brief, what their approach shows they understand, and the one or two most important things to change before submission; no lists of content and no code"],
 "progress":[{"outcome":"outcome title exactly as listed","text":"one sentence on where the work currently sits against this outcome's descriptors and what would move it up a band"}],
-"enhancements":["two to four items, each a short title of two or three words, a colon, then one or two short instruction sentences"],
+"enhancements":["two to four items, each one or two short instruction sentences with no title or heading"],
 "comments":[{"location":"section name, heading, slide, file or function name as it appears in the work","page":"page, slide or line number","comment":"one or two short sentences (under 40 words) of on script feedback: what works, what is wrong or missing, and what to do about it"}],
 "flags":["anything the lecturer should check by hand. Empty array if none."]}
 Give six to ten on script comments, ordered through the work, each tied to a specific place. The whole feedback must stay under 650 words, about one page. Keep the same plain, concise voice as this example (summative, shown for tone only):
@@ -517,20 +519,20 @@ $('#sheet').addEventListener('click',e=>{const t=e.target;
   if(t.id==='nextBtn')nextStudent()});
 
 const cmt=c=>`${c.location}${c.page?`, ${/^\d/.test(c.page)?(/slide/i.test(c.location||'')?'slide ':'page '):''}${c.page}`:''}. ${c.comment}`;
-function blocks(){const d=draft,sum=d.mode==='summative',B=t=>({b:1,t}),P=t=>({t}),ps=a=>a.filter(x=>String(x).trim()).map(P),en=a=>a.filter(x=>String(x).trim()).map(x=>{const m=String(x).match(/^([^:.]{2,40}):\s*([\s\S]+)$/);return m?{h:m[1]+':',t:m[2]}:P(x)});
+function blocks(){const d=draft,sum=d.mode==='summative',B=t=>({b:1,t}),P=t=>({t}),ps=a=>a.filter(x=>String(x).trim()).map(P),untitle=x=>String(x).trim().replace(/^[A-Z][^:.]{1,40}:\s*/,''),en=a=>a.filter(x=>String(x).trim()).map(x=>({li:1,t:untitle(x)}));
   const first=String(d.name||'').trim().split(/\s+/)[0].replace(/\(.*$/,'');
   const out=[B(first+',')];
   if(sum){out.push(B('Secondary descriptors met'),...ps((d.descriptors||[]).map(x=>x.text)),B('Overall feedback'),...ps(d.overall),...ps([d.closing||'']),B('Areas for enhancement'),...en(d.enhancements),B(gradeText(d.grade)));}
   else{out.push(B('Overall feedback'),...ps(d.overall));if(d.progress?.length)out.push(B('Progress against learning outcomes'),...ps(d.progress.map(x=>x.text)));out.push(B('Next steps'),...en(d.enhancements))}
   return out}
-const htmlOf=bl=>bl.map(x=>x.b?`<p><strong>${esc(x.t)}</strong></p>`:x.h?`<p>${esc(x.h)}<br>${esc(x.t)}</p>`:`<p>${esc(x.t)}</p>`).join('');
+const htmlOf=bl=>{let h='',open=false;for(const x of bl){if(x.li&&!open){h+='<ul>';open=true}if(!x.li&&open){h+='</ul>';open=false}h+=x.li?`<li>${esc(x.t)}</li>`:x.b?`<p><strong>${esc(x.t)}</strong></p>`:`<p>${esc(x.t)}</p>`}return h+(open?'</ul>':'')};
 function renderPreview(){const el=$('#preview');if(el&&draft)el.innerHTML=htmlOf(blocks())}
 function plain(key){const d=draft,sum=d.mode==='summative';
   const parts={descriptors:()=>(d.descriptors||[]).map(x=>x.text).join('\n\n'),progress:()=>(d.progress||[]).map(x=>x.text).join('\n\n'),
-    overall:()=>d.overall.join('\n\n')+(sum&&d.closing?'\n\n'+d.closing:''),enhancements:()=>d.enhancements.filter(Boolean).join('\n\n'),
+    overall:()=>d.overall.join('\n\n')+(sum&&d.closing?'\n\n'+d.closing:''),enhancements:()=>d.enhancements.filter(x=>String(x).trim()).map(x=>'• '+String(x).trim().replace(/^[A-Z][^:.]{1,40}:\s*/,'')).join('\n'),
     grade:()=>gradeText(d.grade),comments:()=>d.comments.map(cmt).join('\n\n')};
   if(key!=='all')return parts[key]();
-  return blocks().map(x=>x.h?x.h+'\n'+x.t:x.t).join('\n\n');
+  return blocks().map(x=>x.li?'• '+x.t:x.t).join('\n\n').replace(/(• [^\n]*)\n\n(?=• )/g,'$1\n');
 }
 async function copyText(txt,btn){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(_){}t.remove()}
   const old=btn.textContent;btn.textContent=ok?'Copied':'Copy failed';setTimeout(()=>btn.textContent=old,1600)}
