@@ -470,7 +470,7 @@ function normalise(r,name){
     d.descriptors=asmt.outcomes.map((o,i)=>{const x=(r.descriptors||[]).find(x=>norm(x.outcome)===norm(o.title))||(r.descriptors||[])[i]||{};
       const b=o.bands.find(b=>norm(b.label)===norm(x.band));
       if(!b)d.flags.push(`No band was matched for "${o.title}". Choose one from the dropdown.`);
-      return {outcome:o.title,band:b?b.label:'',text:b?nodash(b.descriptor):''}});d.closing=nodash(r.closing||'Overall a good assessment, well done.');d.grade=String(r.grade||'');d.why=nodash(r.why||'')}
+      return {outcome:o.title,band:b?b.label:'',text:b?nodash(b.descriptor):''}});d.grade=String(r.grade||'');d.closing=closingFor(d.grade)||nodash(r.closing||'Overall a good assessment, well done.');d.why=nodash(r.why||'')}
   else d.progress=(r.progress||[]).map(x=>({outcome:String(x.outcome||''),text:nodash(x.text)}));
   return d;
 }
@@ -500,12 +500,13 @@ function renderDraft(){
   h+=`<div class="copybar"><span class="status" id="cstatus" style="margin:0 auto 0 0"></span><button id="saveBtn">Save</button><button id="nextBtn">Save and next student</button><button class="primary" data-copy="all">Copy all for SpeedGrader</button></div>`;
   $('#sheet').innerHTML=h;updateGrade();renderPreview();requestAnimationFrame(growAll);
 }
+const closingFor=g=>{const L=String(g).trim().charAt(0).toUpperCase();return L==='A'?'Overall an excellent assessment, well done.':L==='B'?'Overall a good assessment, well done.':L==='C'?'Overall a satisfactory assessment, well done.':L==='D'?'Overall an acceptable assessment, with clear areas to develop.':L==='F'?'Overall this assessment does not yet meet the learning outcomes required to pass.':''};
 const shortL=l=>String(l).trim().replace(/\s+plus$/i,'+').replace(/\s+minus$/i,'-');
 const gradeText=g=>{const m=String(g).match(/^(.*?),\s*(\d+)\s*$/);return m?`Grade: ${shortL(m[1])} (${m[2]})`:`Grade: ${shortL(g)}`};
 function updateGrade(){const o=$('#gradeOut');if(o)o.textContent=gradeText(draft.grade)}
 function setPath(p,v){const k=p.split('.');let o=draft;while(k.length>1)o=o[k.shift()];o[k[0]]=v}
 let saveT;
-$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){setPath(t.dataset.p,t.value);if(t.dataset.p==='grade')updateGrade();renderPreview();clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}});
+$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){setPath(t.dataset.p,t.value);if(t.dataset.p==='grade'){updateGrade();const c=closingFor(draft.grade);if(c){draft.closing=c;const ct=$('[data-p=closing]');if(ct)ct.value=c}}renderPreview();clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}});
 $('#sheet').addEventListener('change',e=>{const t=e.target;if(t.dataset.band!==undefined){const i=+t.dataset.band,a=assessments.find(x=>x.id===draft.assess)||cur();const x=draft.descriptors[i];const o=a.outcomes.find(o=>o.title===x.outcome)||a.outcomes[i];const b=o?.bands.find(b=>b.label===t.value);x.band=t.value;if(b){x.text=nodash(b.descriptor);renderDraft()}saveDraft()}});
 $('#sheet').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.del){const [k,i]=t.dataset.del.split('.');draft[k].splice(+i,1);renderDraft();saveDraft()}
