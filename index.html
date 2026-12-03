@@ -88,6 +88,9 @@ button:disabled{opacity:.5;cursor:default}
 .saved{display:flex;flex-wrap:wrap;gap:6px}
 .saved button{font-weight:500}
 .copybar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;background:var(--paper);border-top:1px solid var(--rule);padding:12px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-top:28px}
+.preview{border:1px solid var(--rule);border-radius:8px;padding:18px 22px;background:#fff;color:#2d3b45;font:15px/1.55 'Lato','Helvetica Neue',Arial,sans-serif}
+.preview p{margin:0 0 12px}
+.preview strong{font-weight:700;color:#2d3b45}
 .flag{font-size:13px;background:var(--redbg);border-radius:6px;padding:8px 10px;margin:8px 0}
 @media(max-width:600px){.lc{grid-template-columns:minmax(0,1fr) 70px auto}.band{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -484,14 +487,16 @@ function renderDraft(){
   if(sum){const sc=scaleList();const has=sc.includes(d.grade);
     h+=`<div class="sec">${secHead('Grade','grade')}<div class="gradeline"><select data-p="grade" aria-label="Grade">${has?'':`<option selected>${esc(d.grade)}</option>`}${sc.map(g=>`<option${g===d.grade?' selected':''}>${esc(g)}</option>`).join('')}</select><span id="gradeOut" style="font-weight:600"></span>${d.why?`<span class="why">Suggested because: ${esc(d.why)} The grade is your call.</span>`:''}</div></div>`}
   h+=`<div class="sec">${secHead(sum?'Line comments':'On script comments','comments')}`+d.comments.map((c,i)=>`<div class="lc"><input type="text" data-p="comments.${i}.location" value="${esc(c.location)}" aria-label="Location"><input type="text" data-p="comments.${i}.page" value="${esc(c.page)}" aria-label="Page"><button class="link" data-del="comments.${i}" aria-label="Remove comment">×</button>${ta('comments.'+i+'.comment',c.comment,2,'Comment')}</div>`).join('')+`<button class="small" data-add="comments">Add comment</button></div>`;
+  h+=`<div class="sec"><div class="sechead"><h3>Formatted feedback</h3><span class="hint" style="margin:0">Updates as you edit. This is what Copy all pastes.</span></div><div id="preview" class="preview"></div></div>`;
   h+=`<div class="copybar"><span class="status" id="cstatus" style="margin:0 auto 0 0"></span><button id="saveBtn">Save</button><button id="nextBtn">Save and next student</button><button class="primary" data-copy="all">Copy all for SpeedGrader</button></div>`;
-  $('#sheet').innerHTML=h;updateGrade();requestAnimationFrame(growAll);
+  $('#sheet').innerHTML=h;updateGrade();renderPreview();requestAnimationFrame(growAll);
 }
-const gradeText=g=>{const m=String(g).match(/^(.*?),\s*(\d+)\s*$/);return m?`Grade: ${m[1]} (${m[2]})`:`Grade: ${g}`};
+const shortL=l=>String(l).trim().replace(/\s+plus$/i,'+').replace(/\s+minus$/i,'-');
+const gradeText=g=>{const m=String(g).match(/^(.*?),\s*(\d+)\s*$/);return m?`Grade: ${shortL(m[1])} (${m[2]})`:`Grade: ${shortL(g)}`};
 function updateGrade(){const o=$('#gradeOut');if(o)o.textContent=gradeText(draft.grade)}
 function setPath(p,v){const k=p.split('.');let o=draft;while(k.length>1)o=o[k.shift()];o[k[0]]=v}
 let saveT;
-$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){setPath(t.dataset.p,t.value);if(t.dataset.p==='grade')updateGrade();clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}});
+$('#sheet').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){setPath(t.dataset.p,t.value);if(t.dataset.p==='grade')updateGrade();renderPreview();clearTimeout(saveT);saveT=setTimeout(saveDraft,600)}});
 $('#sheet').addEventListener('change',e=>{const t=e.target;if(t.dataset.band!==undefined){const i=+t.dataset.band,a=assessments.find(x=>x.id===draft.assess)||cur();const x=draft.descriptors[i];const o=a.outcomes.find(o=>o.title===x.outcome)||a.outcomes[i];const b=o?.bands.find(b=>b.label===t.value);x.band=t.value;if(b){x.text=nodash(b.descriptor);renderDraft()}saveDraft()}});
 $('#sheet').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.del){const [k,i]=t.dataset.del.split('.');draft[k].splice(+i,1);renderDraft();saveDraft()}
@@ -500,17 +505,29 @@ $('#sheet').addEventListener('click',e=>{const t=e.target;
   if(t.id==='saveBtn'){saveDraft();t.textContent='Saved';setTimeout(()=>t.textContent='Save',1500)}
   if(t.id==='nextBtn')nextStudent()});
 
+const cmt=c=>`${c.location}${c.page?`, ${/^\d/.test(c.page)?(/slide/i.test(c.location||'')?'slide ':'page '):''}${c.page}`:''}. ${c.comment}`;
+function blocks(){const d=draft,sum=d.mode==='summative',B=t=>({b:1,t}),P=t=>({t}),ps=a=>a.filter(x=>String(x).trim()).map(P);
+  const first=String(d.name||'').trim().split(/\s+/)[0].replace(/\(.*$/,'');
+  const out=[B(first+',')];
+  if(sum){out.push(B('Secondary descriptors met'),...ps((d.descriptors||[]).map(x=>x.text)),B('Overall feedback'),...ps(d.overall),...ps([d.closing||'']),B('Areas for enhancement'),...ps(d.enhancements),B(gradeText(d.grade)));
+    if(d.comments.length)out.push(B('Line comments'),...ps(d.comments.map(cmt)))}
+  else{out.push(B('Overall feedback'),...ps(d.overall));if(d.progress?.length)out.push(B('Progress against learning outcomes'),...ps(d.progress.map(x=>x.text)));out.push(B('Next steps'),...ps(d.enhancements));if(d.comments.length)out.push(B('On script comments'),...ps(d.comments.map(cmt)))}
+  return out}
+const htmlOf=bl=>bl.map(x=>x.b?`<p><strong>${esc(x.t)}</strong></p>`:`<p>${esc(x.t)}</p>`).join('');
+function renderPreview(){const el=$('#preview');if(el&&draft)el.innerHTML=htmlOf(blocks())}
 function plain(key){const d=draft,sum=d.mode==='summative';
   const parts={descriptors:()=>(d.descriptors||[]).map(x=>x.text).join('\n\n'),progress:()=>(d.progress||[]).map(x=>x.text).join('\n\n'),
     overall:()=>d.overall.join('\n\n')+(sum&&d.closing?'\n\n'+d.closing:''),enhancements:()=>d.enhancements.filter(Boolean).join('\n\n'),
-    grade:()=>gradeText(d.grade),comments:()=>d.comments.map(c=>`${c.location}${c.page?`, ${/^\d/.test(c.page)?(c.location&&/slide/i.test(c.location)?'slide ':'page '):''}${c.page}`:''}. ${c.comment}`).join('\n\n')};
+    grade:()=>gradeText(d.grade),comments:()=>d.comments.map(cmt).join('\n\n')};
   if(key!=='all')return parts[key]();
-  const out=[d.name];
-  if(sum)out.push('Secondary descriptors met',parts.descriptors(),'Overall feedback',parts.overall(),'Areas for enhancement',parts.enhancements(),parts.grade(),'Line comments',parts.comments());
-  else{out.push('Overall feedback',parts.overall());if(d.progress?.length)out.push('Progress against learning outcomes',parts.progress());out.push('Next steps',parts.enhancements(),'On script comments',parts.comments())}
-  return out.join('\n\n');
+  return blocks().map(x=>x.t).join('\n\n');
 }
 async function copy(key,btn){const txt=plain(key);let ok=false;
+  if(key==='all'){
+    try{if(window.ClipboardItem){const html='<div>'+htmlOf(blocks())+'</div>';await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);ok=true}}catch(e){}
+    if(!ok){try{const el=$('#preview'),r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);ok=document.execCommand('copy');sel.removeAllRanges()}catch(e){}}
+    if(ok){const old=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=old,1600);return}
+  }
   try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(_){}t.remove()}
   const old=btn.textContent;btn.textContent=ok?'Copied':'Copy failed';setTimeout(()=>btn.textContent=old,1600);
   if(!ok){const s=$('#cstatus');if(s){s.textContent='Your browser blocked copying. Select the text in the boxes and copy by hand.';s.className='status err'}}}
